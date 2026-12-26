@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Please cite this formalization when using the proof."
+type: software
+title: "Odd perfect powers with exactly four binary ones"
+authors:
+  - family-names: "Al-keldi"
+    given-names: "Ali"
+version: "1.0.0"
+repository-code: "https://github.com/alkeldi/bbm-four-ones"
+keywords:
+  - Lean
+  - formal verification
+  - perfect powers
+  - binary digits
+  - number theory

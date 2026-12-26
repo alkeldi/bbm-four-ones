@@ -1,0 +1,24 @@
+# Lean and Lake
+.lake/
+*.olean
+*.olean.*
+*.ilean
+*.trace
+
+# LaTeX build files
+paper/*.aux
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.log
+paper/*.out
+paper/*.synctex*
+paper/*.toc
+
+# Local files
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
+*.swp
+*~
