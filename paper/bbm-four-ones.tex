@@ -8,20 +8,29 @@
 \usepackage[expansion=false]{microtype}
 \usepackage{xcolor}
 \definecolor{ink}{RGB}{19,61,89}
-\usepackage[colorlinks=true,allcolors=ink,pdfencoding=auto]{hyperref}
+\usepackage[colorlinks=true,allcolors=ink,pdfencoding=auto,bookmarksnumbered]{hyperref}
 \hypersetup{pdftitle={Odd perfect powers with exactly four binary ones},
- pdfauthor={Ali Al-keldi},pdfcreator={},pdfproducer={},
- pdfsubject={The Bennett--Bugeaud--Mignotte conjecture}}
+ pdfauthor={Ali Al-Keldi},pdfcreator={},pdfproducer={},
+ pdfsubject={The Bennett--Bugeaud--Mignotte conjecture},
+ pdfkeywords={Perfect powers, binary digit sums, Diophantine equations,
+ cubic reciprocity, 2-adic approximation}}
 \newtheorem{thm}{Theorem}
 \newtheorem{lemma}[thm]{Lemma}
 \newtheorem{prop}[thm]{Proposition}
 \newcommand{\ZZ}{\mathbb Z}
-\newcommand{\vv}{v_2}
+
 \newcommand{\half}{\tfrac12}
 \newcommand{\fl}[1]{\lfloor #1\rfloor}
 \newcommand{\cl}[1]{\lceil #1\rceil}
-\newcommand{\refcode}[1]{{\small\texttt{#1}}}
 \makeatletter
+\renewcommand{\@settitle}{\begin{center}\LARGE\bfseries\@title\end{center}}
+\renewcommand{\@setauthors}{%
+  \vspace{6pt}\begin{center}
+    \large\authors\par
+    \ifx\draftdate\@empty\else
+      \vspace{3pt}\footnotesize\itshape Draft of \draftdate\par
+    \fi
+  \end{center}}
 \def\@secnumfont{\bfseries}
 \renewcommand{\section}{\@startsection{section}{1}{\z@}
   {-2.7ex plus .7ex minus .3ex}{1.0ex}
@@ -29,8 +38,12 @@
 \renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}
   {-1.8ex plus .5ex minus .2ex}{.6ex}
   {\normalfont\normalsize\bfseries\raggedright}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}
+  {-1.45ex plus .4ex minus .2ex}{.5ex}
+  {\normalfont\small\bfseries\raggedright}}
 \makeatother
-\setcounter{secnumdepth}{2}
+\setcounter{secnumdepth}{3}
+\hypersetup{bookmarksdepth=3}
 \setlength{\parindent}{1.2em}
 \widowpenalty=10000
 \clubpenalty=10000
@@ -42,615 +55,1027 @@
 \renewcommand{\arraystretch}{1.12}
 \raggedbottom
 \title{Odd perfect powers with exactly four binary ones}
-\author{Ali Al-keldi}
-\date{}
+\author{Ali Al-Keldi}
+\newcommand{\draftdate}{27 December 2026}
 \begin{document}
 \begin{abstract}
-The only odd perfect powers with exactly four ones in base two are
-\(3^3,13^2,15^2,47^2\) and \(111^2\), as conjectured by Bennett,
-Bugeaud and Mignotte. We classify the squares and cubes by choosing
-residue tests from the first digits at which the exponent tuples differ.
-For squares a simultaneous approximation cancels several intervals
-of coefficients while retaining one term of known valuation.
-For cubes two ternary digits suffice after an initial sieve.
-The square and cube proofs, including the finite computations, are
-formalized in Lean. We use the published exponent bound to pass to all powers.
+We prove that \(3^3, 13^2, 15^2, 47^2\) and \(111^2\) are the only odd
+perfect powers with exactly four ones in binary. Bennett, Bugeaud and
+Mignotte proved that the exponent is at most four. Since every fourth
+power is a square, it suffices to consider squares and cubes. We settle
+their conjecture by resolving both cases. The proofs use congruence tests whose moduli depend on
+the positions of the ones. For cubes, cubic reciprocity makes the tests
+eventually periodic, so finitely many checks suffice. For
+squares, \(2\)-adic approximation shows that any further
+solution would give a nonzero integer smaller in absolute value than
+one of its positive divisors. Both proofs are formalized in Lean.
 \end{abstract}
 \maketitle
-\setlength{\parskip}{1.3pt plus 0.5pt}
 
-\section{The classification}\label{classification}
-Write \(s_2(n)\) for the number of ones in the binary expansion of \(n\).
-Corvaja and Zannier~\cite{CZ} proved that only finitely many odd perfect
-powers have \(s_2(n)=4\). Bennett, Bugeaud and Mignotte~\cite[Theorem~2]{BBM}
-bounded the exponent and listed five solutions. Their conjecture following
-(1.3) asks whether the list is complete.
-
-\begin{thm}\label{main}
-For positive integers \(y,q,a,b,c\) satisfying
-\begin{equation}\label{four}
- y^q=1+2^a+2^b+2^c,\qquad q\ge2,\qquad 1\le a<b<c,
-\end{equation}
-the complete list of \((q,y,a,b,c)\) is
-\[
- (2,13,3,5,7),\quad (2,15,5,6,7),\quad (2,47,5,7,11),\quad
- (2,111,5,12,13),\quad (3,3,1,3,4).
-\]
-\end{thm}
-
-\begin{proof}[Reduction to two cases]
-For odd \(y^q\), the condition \(s_2(y^q)=4\) gives precisely
-the expansion in~\eqref{four}. Section~\ref{sq} classifies the squares and
-Section~\ref{cube} classifies the cubes.
-If \(q=2d\) or \(3d\), then \(y^d\) must be one of \(13,15,47,111,3\).
-All five are squarefree and greater than one, so \(d=1\).
-By~\cite[Theorem~2]{BBM}, \(q\le4\), which exhausts the possibilities.
-Direct substitution verifies the five tuples.
-\end{proof}
-
-\subsection*{Strategy}
-For any finite list of odd moduli, Section~\ref{move} constructs infinitely
-many exponent triples that pass every square test on the list.
-Choosing a modulus from an exponent gap excludes all these triples. For cubes we
-can use this idea to force agreement with one of two reference triples.
-For squares the repeated residue can vary. Here the tests force any
-additional solution to have \(a\ge16\) and \(c>2.8\cdot10^{24}\).
-A simultaneous approximation then gives the incompatible bound \(a\le15\).
-
-Appendix~\ref{appA} gives the square sieve and the gap estimates.
-Appendix~\ref{appB} gives the approximation parameters and bounds.
-The accompanying Lean proof supplies the longer estimates and finite
-checks. Appendix~\ref{audit} explains how to verify them.
-The bound \(q\le4\) from~\cite{BBM} is an explicit hypothesis in the
-final Lean statement. The two case proofs are independent of it.
-
-\clearpage
-\section{A sieve at the first differing digit}\label{move}
-
+\section{Introduction}\label{intro}
 The identity
 \[
-             257^2=1+2^9+2^{15}+2^{15}
+                     (2^m+1)^2=2^{2m}+2^{m+1}+1 \qquad (m\ge2)
 \]
-explains a difficulty with a fixed sieve. Given any finite list of odd
-moduli, choose \(T>0\) divisible by \(10\) and by the order of \(2\)
-for each modulus greater than one. Replacing the last \(15\) by \(15+T\)
-gives distinct exponents and preserves every square test on the list.
-Yet the following argument excludes \emph{all} these triples.
+shows that infinitely many odd squares have exactly three ones in binary.
+Moscariello~\cite{M} proved that the same holds for any prescribed
+number of ones greater than four.
 
-\begin{lemma}\label{gapex}
-Equation~\eqref{four} has no solution with \(q=2\), \(a=9\)
-and \(10\mid(c-b)\).
+The case of four ones is exceptional. Corvaja and
+Zannier~\cite[Theorem~1.1]{CZ} proved that only finitely many odd
+perfect powers have this property. Bennett, Bugeaud and
+Mignotte~\cite[(1.3)]{BBM} listed five such powers and conjectured
+that the list was complete. We prove their conjecture.
+
+\begin{thm}\label{main}
+Consider the equation
+\begin{equation}\label{eq}
+ y^q=1+2^a+2^b+2^c,\qquad 0<a<b<c,\quad q\ge2.
+\end{equation}
+The only solutions in positive integers are the five listed below.
+\begingroup
+\setlength{\arraycolsep}{1.15em}
+\renewcommand{\arraystretch}{1.25}
+\smallskip
+\[
+\begin{array}{@{}rrrrrr@{}}
+\toprule
+q & y & a & b & c & y^q\\
+\midrule
+3 &   3 & 1 &  3 &  4 &    27\\
+2 &  13 & 3 &  5 &  7 &   169\\
+2 &  15 & 5 &  6 &  7 &   225\\
+2 &  47 & 5 &  7 & 11 &  2209\\
+2 & 111 & 5 & 12 & 13 & 12321\\
+\bottomrule
+\end{array}
+\]
+\endgroup
+\end{thm}
+\smallskip
+\noindent
+Direct substitution verifies all five solutions. To prove that the list
+is complete, we use the bound \(q\le4\) of Bennett, Bugeaud and
+Mignotte~\cite[Theorem~2]{BBM}. Since \(y^4=(y^2)^2\) and none of
+\(13,15,47,111\) is a square, the square case also rules out fourth
+powers. It therefore suffices to treat \(q=2\) and \(q=3\).
+
+\newpage
+\subsection{From three binary ones to four}
+Szalay~\cite{Szalay} proved that the family \((2^m+1)^2\), \(m\ge 2\),
+accounts for all but two odd squares with exactly three binary ones.
+The exceptions are
+\[
+             7^2=1+2^4+2^5,\qquad 23^2=1+2^4+2^9.
+\]
+
+Bennett, Bugeaud and Mignotte~\cite[Theorem~1]{BBM} proved that no odd
+cube has exactly three ones in binary.
+
+With four ones, the finiteness theorem of Corvaja and
+Zannier~\cite[Theorem~1.1]{CZ} leaves open whether the list in
+Theorem~\ref{main} is complete. Bennett, Bugeaud and
+Mignotte~\cite[Section~6]{BBM} verified it for \(c\le 100\).
+Thus any further square or cube would have at least 102 binary digits.
+
+For squares, Aloui et al.~\cite[Theorem~2]{AJ} showed that the square
+root of any further solution would have at least 18 ones in binary.
+We rule out all further squares and cubes by studying the positions
+of the four ones in the power itself.
+
+\subsection{Proof strategy}
+The search described in Section~1.1 covers all triples \((a,b,c)\)
+with \(c\le100\). What remains is to rule out solutions for arbitrarily
+large values of \(c\). Our approach is to use the gaps between the ones
+to find divisibility tests that eliminate infinitely many triples at once.
+
+\subsubsection{Choosing the modulus}
+Take \(a=5\) and \(c=b+3\). Then
+\[
+  1+2^5+2^b+2^{b+3}=33+2^b(1+2^3)=33+9\cdot 2^b.
+\]
+The sum is divisible by \(3\) but not by \(9\). Every square or cube
+divisible by \(3\) is also divisible by \(9\). Thus no triple
+\((5,b,b+3)\) with \(b>5\) gives a square or a cube.
+
+The factor \(9\) comes from the gap \(c-b=3\). In general,
+\[
+  1+2^a+2^b+2^c=(1+2^a)+2^b(1+2^{c-b}).
+\]
+We choose \(1+2^{c-b}\) as the modulus because it divides the second
+term exactly. To find the remainder of the whole sum, we need only
+divide \(1+2^a\) by this same number.
+
+Once we fix \(a\) and the gap \(c-b\), the remainder is the same for
+every \(b>a\). If the sum equals \(y^2\) or \(y^3\), both sides of the
+equation must leave the same remainder. In our example, the sum
+leaves \(6\) modulo \(9\), whereas squares leave only \(0,1,4,7\) and
+cubes only \(0,1,8\). Since neither list contains \(6\), we can rule
+out all these triples at once.
+
+\subsubsection{Cubes}
+The triple \((1,3,4)\) gives \(3^3\). Any finite collection of
+odd moduli also admits infinitely many triples \((1,3,4+h)\),
+since we can take \(h\) to be any positive multiple of the common
+period of the powers of two.
+
+The initial sieve leaves two triples modulo \(5040\), up to
+permutation and a translation. We compare the exponents with
+the corresponding triple in base three, starting at the units digit.
+The first difference determines which moduli to try. Cubic
+reciprocity turns the resulting tests into periodic calculations
+after a finite initial segment (Sections~\ref{moving} and~\ref{cubes}).
+
+\subsubsection{Squares}
+The three-one family on page~1 also explains a difficulty in
+the square case. Splitting \(2^{m+1}\) into two equal terms gives
+\[
+               (2^m+1)^2=1+2^m+2^m+2^{2m}.
+\]
+The triple \((m,m,2m)\) passes every square test. For \(m\ge2\) it
+gives only three ones, since the two equal terms combine.
+
+In Section~\ref{squares} we show that many primes must divide
+the gaps between the three distinct positions in any further solution.
+Even when the pair varies with the prime, we obtain
+\(c\ge2.8\cdot10^{24}\). In this range we construct a
+\(2\)-adic approximation whose error, after clearing denominators,
+is a nonzero integer smaller in absolute value than one of its
+positive divisors (Sections~\ref{gaps}--\ref{sizes}).
+
+\section{Congruences with a variable modulus}\label{moving}
+The gap \(c-b\) in Section~1.2.1 determines the factor \(1+2^{c-b}\)
+of \(2^b+2^c\). Even when this factor is large, we can often
+choose a divisor for which quadratic reciprocity reduces the
+calculation to one with a small fixed modulus. We first do this
+for a case of the square sieve in Section~\ref{small}.
+
+\begin{lemma}\label{example}
+There is no solution of~\eqref{eq} with \(q=2\), \(a=9\) and
+\(10\mid c-b\).
 \end{lemma}
 \begin{proof}
-Write \(c-b=2^k m\) with \(k\ge1\), \(m\) odd and \(5\mid m\).
-For \(d=1\) or \(5\) put \(F=2^{d2^k}+1\). Since \(m/d\) is odd,
-\(2^{c-b}\equiv-1\pmod F\), so the two highest terms cancel and
-\(y^2\equiv513=3^3\cdot19\pmod F\). As \(F\equiv1\pmod4\)
-and \(F\equiv2\pmod3\), quadratic reciprocity gives
+Write \(c-b=2^k m\), where \(k\ge1\) and \(m\) is an odd multiple
+of \(5\). For either \(d=1\) or \(d=5\), the integer
+\(F=2^{d2^k}+1\) divides \(1+2^{c-b}\), since \(m/d\) is odd.
+Consequently \(y^2\equiv513=3^3\cdot19\pmod F\), whereas
+\(F\equiv1\pmod4\) and \(F\equiv2\pmod3\) give
 \[
- \left(\frac{513}{F}\right)
- =\left(\frac F3\right)^3\left(\frac F{19}\right)
- =-\left(\frac F{19}\right).
+                  \left(\frac{513}{F}\right)=-\left(\frac F{19}\right).
 \]
-Modulo \(18\), the powers \(2^k\) cycle through \(2,4,8,16,14,10\).
-Take \(d=5\) for residues \(8,10\) and \(d=1\) otherwise.
-Then \(d2^k\) is \(2,4,16\) or \(14\) modulo \(18\), so \(F\) is
-\(5,17,6\) or \(7\) modulo \(19\). These are the squares of \(9,6,5,8\),
-respectively. The Jacobi symbol is therefore \(-1\), a contradiction.
+As \(k\) runs through a complete period, \(2^k\bmod18\) takes the
+values \(2,4,8,16,14,10\). Taking \(d=5\) for \(8,10\) and \(d=1\)
+otherwise gives \(F\bmod19\) in \(\{5,17,6,7\}\), all nonzero squares
+modulo \(19\). The Jacobi symbol on the left is therefore \(-1\),
+contrary to the congruence for \(y^2\).
 \end{proof}
 
-\subsection{Several exponents at once}
-The same principle occurs in Cohn's sieve for recurrence sequences
-\cite[Section~3.2]{Petho}. Here several indices vary independently.
-Let \(E\) be the tuple of exponents and \(t\) a reference tuple, possibly
-with signed entries. Suppose \(E\equiv t\bmod M\), coordinate by coordinate.
-For each fixed prime \(p\), if \(E\ne t\) there is a unique decomposition
+The dependence of the modulus on \(v_2(c-b)\) is reminiscent of
+Cohn's sieve for recurrence sequences~\cite[Section~3.2]{Petho}.
+For cubes we vary all three exponents. We use \(n_1,n_2,n_3\)
+for the positions after a permutation or a translation. Write
 \[
-     E=t+Mp^k e,\qquad k\ge0,\qquad e\not\equiv0\pmod p.
+ S(\mathbf n)=1+\sum_{i=1}^3 2^{n_i},\qquad
+ \mathbf n=(n_1,n_2,n_3)\in\ZZ^3,
 \]
-In fact \(k\) is the minimum of the \(p\)-adic valuations of the
-nonzero coordinates of \((E-t)/M\). A test in which \(2^{Mp^k}\)
-has order dividing \(p^h\) sees only \(e\bmod p^h\).
-Signed exponents use the inverse of \(2\) in the test ring.
-
-\subsection{Finite tests at every depth}
-The test modulus can vary with \(k\). After reciprocity, the quantities
-that determine the tests evolve in a fixed finite set.
-If \(s_{k+1}=f(s_k)\) and \(s_{r+l}=s_r\) with \(l>0\), then
-\(s_{r+l+i}=s_{r+i}\) for all \(i\ge0\). It suffices to find a rejecting
-test at every state up to, but excluding, the first repeated state.
-The successful test can change from state to state.
-
-For squares we use both binary and ternary differences. For cubes
-there are \(3^3-1=26\) possible nonzero first digits of a triple.
-Two of these will require a second digit.
-
-\clearpage
-\section{Squares}\label{sq}
-
-Aloui et al.~\cite[Conjecture~2 and Theorem~2]{AJ} proved the square
-case for roots with at most \(17\) binary ones. Suppose \eqref{four}
-has a fifth square solution. We derive incompatible bounds for \(a\).
-
-\subsection{What the sieve forces}
-
-\begin{prop}\label{sieve}
-Every additional square would satisfy
+where the sum is taken in \(\ZZ[1/2]\) to allow for translations
+of the exponents. Suppose that \(\mathbf n\equiv\mathbf t\pmod M\)
+for a fixed triple \(\mathbf t\), but \(\mathbf n\ne\mathbf t\).
+For a prime \(p\) write
 \[
-            a\ge16,\qquad c>2.8\cdot10^{24},\qquad c\ \text{odd}.
+ k=\min_i v_p(n_i-t_i),\qquad
+ \mathbf n=\mathbf t+p^k\mathbf e,\qquad
+ \mathbf e\not\equiv\mathbf 0\pmod p,
 \]
-\end{prop}
-
-\begin{proof}
-The initial sieve and the estimates in Appendix~\ref{initial}
-leave \(c\) odd, \(c\ge2048\), and \(a\ge8\) with \(a\ne10,11\).
-Up to permutation, the positions are congruent to \((r,r,w)\)
-modulo \(5040\). The three possible relations modulo \(5040\) are
-\begin{equation}\label{families}
- w\equiv2r,\qquad r\equiv2w-3,\qquad
- r\equiv-w-3\quad(w\text{ even in the last case}).
-\end{equation}
-The first relation reflects the identity
-\(1+2^r+2^r+2^{2r}=(1+2^r)^2\). Because \(c\) is odd, each
-relation forces \(r\) odd. Cancelling two powers with residue \(r\)
-gives \(w\not\equiv2\bmod4\) by Appendix~\ref{pair}. This rules out
-the first relation and the value \(a=14\).
-
-Let \(e<f\) have residue \(r\) and let \(g\) have residue \(w\).
-If \(r\not\equiv w\bmod2520\), test at period \(5040p\) for each prime
-\(11\le p\le61\). The last family reduces to the second by multiplying
-by the square \(2^h\) with \(h\equiv-g\bmod5040p\). The positions
-\((e+h,f+h,h)\) have the same gap \(f-e\).
-The tests force \(5040p\mid(f-e)\), so
+with \(v_p(0)=\infty\). Then \(k\ge v_p(M)\) and the part of \(M\)
+prime to \(p\) divides each \(e_i\). For any positive divisor \(D\)
+of this part we have
 \[
-       c>f-e\ \ge\ 5040\prod_{11\le p\le61}p>2.8\cdot10^{24}.
+ S(\mathbf n)=1+\sum_{i=1}^3 2^{t_i}
+                   \bigl(2^{Dp^k}\bigr)^{e_i/D}.
 \]
-All products indexed by \(p\) are over primes.
+A modulus for which \(2^{Dp^k}\) has order dividing \(p^h\) thus
+reduces the calculation to \(\mathbf e\bmod p^h\). For \(h=1\) this
+records the first differing digit, and for \(h=2\) it records the
+next digit as well.
 
-If \(r\equiv w\bmod2520\), the remaining relations force all
-three positions to be \(3\bmod2520\). Subtract \(3\) and divide by
-\(2520\) to obtain \(A'<B'<C'\). For each prime \(11\le p\le113\)
-the sieve forces these integers to be a permutation of \((t,2t,2t)\)
-modulo \(p\). The repeated pair may change with \(p\). To avoid
-choosing it, observe that every such prime divides both
+Although \(k\) is unbounded, reciprocity will allow us to compute
+all the symbols for a given class of \(\mathbf e\) from a single
+sequence \(x_k\) in a fixed finite ring, with \(x_{k+1}=f(x_k)\).
+At each step before the first repetition of \(x_k\), it suffices
+to find one symbol outside \(\{0,1\}\). As in Lemma~\ref{example}, the
+choice of modulus may vary from step to step.
+
+\section{The cube equation}\label{cubes}
+The initial congruences leave two triples \(\mathbf t\) to which
+we apply the argument of Section~\ref{moving} with \(p=3\).
+For all but two classes the first differing ternary digit suffices.
+The two remaining classes require a second digit, and the resulting
+cubic symbols have both numerator and denominator varying with \(k\).
+
+\subsection{Reduction to two triples}\label{initial}
+For \(m\mid 2^M-1\), the condition that \(S(\mathbf n)\) be a
+cube modulo \(m\) depends only on \(\mathbf n\bmod M\).
+On passing from \(M\) to \(uM\) we lift each surviving coordinate
+\(r\) to \(r+jM\), \(0\le j<u\), independently of the other two.
+Since \(S\) is symmetric, we count the lifts up to permutation,
+allowing zero and repeated residues. Starting with the single
+triple modulo one, we obtain the following counts after imposing
+the new congruences at each step.
 \[
-    (A'-B')(2A'+2B'-3C'),\qquad (A'-C')(2A'+2C'-3B').
-\]
-The second factors differ by \(5(B'-C')\), so at least one product
-is nonzero. Hence \(\prod_{11\le p\le113}p\le3(C')^2\), which
-again gives the required bound on \(c\).
-
-Finally, if \(a<16\), only \(8,9,12,13,15\) remain. For each value
-Appendix~\ref{centers} gives the possible reference pairs for the other
-two positions. The first differing digit tests of Section~\ref{move}
-force equality with a reference pair. Each resulting triple repeats
-an entry, contradicting \(a<b<c\).
-\end{proof}
-
-\subsection{How the two gaps interact}
-
-Write \(A=a-2\) and \(N=b/A\). Allowing for binomial denominators,
-\(N\) measures how many terms in powers of \(2^a\) can contribute
-before \(2^b\). Appendix~\ref{lowgap} gives
-\begin{equation}\label{bounds}
-                 13c<50(b+1),\qquad A^3<54c^2 .
-\end{equation}
-In particular \(b>0.25999c\), so \(N^3>(0.25999)^3c/54\).
-Together with Proposition~\ref{sieve} this yields
-\[
-       N>8\cdot10^6,\qquad c/b<3.848,\qquad
-       N>10^{17}\ \text{if }a=16\text{ or }17 .
-\]
-These bounds let us cancel long blocks of coefficients in at most
-three series, as the choices in Appendix~\ref{appB} show.
-
-\subsection{Leaving one coefficient uncancelled}\label{sim}
-
-Set \(z=2^a\) and \(D=1+z\). In the \(2\)-adic integers form
-\[
-  Y=\sqrt D\left(1+\frac{2^b}{D}\right)^{1/2}
-    =\sqrt D\sum_{j\ge0}\binom{\half}{j}2^{jb}D^{-j},
-\]
-using the binomial expansions at \(1\) for both roots. Since
-\(y^2-Y^2=2^c\) and both roots are odd, exactly one of \(y\pm Y\)
-has valuation one. Thus \(\sigma y\equiv Y\bmod 2^{c-1}\) for a
-choice of sign \(\sigma\).
-
-We seek \(P,Q\in\ZZ\) with \(\sigma yQ-P\) divisible by a large
-power of two. To ensure this error is nonzero, we leave one term
-of known valuation in a block that would otherwise cancel.
-
-Suppose \(2\le c/b\le3\). We aim for precision near \(2b\). In summand
-\(j\) of \(Y\), the term in \(z^i\) from \(\sqrt D\) has valuation at least
-\(Ai+jb-2j\), since \(D^{-j}\) is a unit. Solving \(Ai+jb=2b\)
-gives the upper endpoints of the two blocks in Appendix~\ref{appB}.
-\[
-\begin{array}{@{}ccc@{}}
- \toprule
- j & \text{Interval of indices} & \text{Indices to cancel} \\ \midrule
- 0 & [1.788N,2N] & \text{all except } k\\
- 1 & [0.870N,N] & \text{all}\\ \bottomrule
+\begin{array}{@{}rlr@{}}
+\toprule
+ M & \text{New moduli} & \text{Triples}\\ \midrule
+6&7,9&5\\
+12&13&12\\
+36&19,27,37,73,109&9\\
+180&31,61,151,181,331,631,1321&4\\
+360&241,433&6\\
+720&97,577,673&4\\
+5040&43,127,211,337,421&4\\
+10080&193,1153&4\\ \bottomrule
 \end{array}
 \]
-Here \(k\) lies just below \(2N\). A single polynomial \(G\) has its
-zeros at the prescribed integer indices. Write \(R=\deg G\) and
-\(\mathcal D=Z\,d/dZ\). The identity \(\mathcal D Z^i=iZ^i\) gives
-\begin{equation}\label{euler}
- H(Z)\sqrt{1+Z}=G(\mathcal D)(1+Z)^{R+1/2}
-       =\sum_{i\ge0}C_iZ^i,\qquad C_i=G(i)\binom{R+1/2}{i}.
+The four triples modulo \(10080\) are
+\[
+ (0,1,2),\quad(0,1,5042),\quad(1,3,4),\quad(1,10077,10078).
+\]
+The first two coincide modulo \(5040\), while the last can be
+reduced to the third by a translation. Indeed, label its exponents
+\((\ell,m,n)\equiv(-3,-2,1)\pmod{5040}\). Since \(3\mid\ell\),
+division by \(2^\ell\) gives
+\[
+ S(m-\ell,-\ell,n-\ell)=(y/2^{\ell/3})^3,\qquad
+ (m-\ell,-\ell,n-\ell)\equiv(1,3,4)\pmod{5040}.
+\]
+In particular, the translated sum is a cube in \(\ZZ[1/2]\) and
+remains a cube on reduction modulo any odd Eisenstein integer.
+
+After relabelling the exponents to match their residues, we may
+therefore suppose that \(\mathbf n\equiv\mathbf t\pmod{5040}\)
+with \(\mathbf t=(0,1,2)\) or \((1,3,4)\). To prove
+\(\mathbf n=\mathbf t\), suppose the two triples differ.
+Since \(5040=9\cdot560\), we may write
+\begin{equation}\label{digits}
+ \mathbf n=\mathbf t+s\mathbf e,\qquad s=3^k,\quad k\ge2,\quad
+ 560\mid e_i,\quad \mathbf e\not\equiv\mathbf 0\pmod3.
 \end{equation}
-The multiplier \(H\) is a polynomial of degree at most \(R\).
-Indeed expanding the powers of \(\mathcal D\) in operators
-\(Z^j(d/dZ)^j\) leaves multiples of \(Z^j(1+Z)^{R-j}\) after
-division by the square root.
 
-\subsection{The contradiction}
+\subsection{Cubic reciprocity}\label{reciprocity}
+Our moduli involve powers of \(2^{3^k}\). To evaluate the cubic
+residue symbols without factoring these moduli, we use reciprocity
+in \(\ZZ[\omega]\), where \(\omega\) is a primitive cube root of
+unity. Write \(\lambda=1-\omega\) and denote the norm by
+\(\mathrm N(a+b\omega)=a^2-ab+b^2\). For \(X\ne0\) write
+\[
+ X=\pm\omega^{j_X}\lambda^{u_X}X_0,\qquad
+ X_0=a_X+b_X\omega\equiv1\pmod3,
+\]
+and put \(n_X=(\mathrm N(X_0)-1)/3\), \(r_X=(a_X-1)/3\).
+Let \(\chi_Y(X)\) be the cubic Jacobi symbol with denominator \(Y_0\).
+For each prime factor \(\pi\) of \(Y_0\) the corresponding factor is
+zero if \(\pi\mid X\), and otherwise the cube root of unity congruent
+to \(X^{(\mathrm N(\pi)-1)/3}\) modulo \(\pi\). The factors are
+taken with multiplicity, so that a value of \(\omega\) or \(\omega^2\)
+precludes \(X\) from being a cube modulo \(Y\).
 
-For each of the five ranges in Appendix~\ref{appB}, write \(J\)
-for the last series index and \(L_j\) for the start of block \(j\).
-Multiplying \(Y\) by \(Q=D^J H(z)\) and keeping the terms before
-each block gives
-\begin{equation}\label{PQ}
- P=\sum_{j=0}^J 2^{jb}\binom{\half}{j}D^{J-j}
-                  \sum_{0\le i<L_j}C_i z^i .
+With this normalization, reciprocity and the supplementary
+laws~\cite[(3)--(5)]{BS} give, for \(u_Y=0\),
+\begin{equation}\label{swap}
+ \chi_Y(X)=\omega^{j_X n_Y+u_X r_Y-j_Y n_X}\chi_X(Y).
 \end{equation}
-Both \(P\) and \(Q\) are integers. The construction makes \(G\)
-integer-valued. The denominators of the degree-\(i\) coefficients of
-\((1+Z)^{\pm1/2}\) divide \(4^i\), so the same holds for \(C_i\)
-and \([Z^i]H\) by convolution. The powers \(z^i\) and \(2^{jb}\)
-clear the denominators.
+If \(X_0\) and \(Y_0\) have a common prime divisor both sides vanish.
+For fixed \(X\), the right side depends only on \(Y\) modulo \(9\)
+and modulo \(X_0\), the former determining the exponent of \(\omega\)
+modulo \(3\).
 
-By Lemma~\ref{valuation} the surviving term \(D^JC_kz^k\) has
-strictly smaller valuation than every other term of
-\(E=\sigma yQ-P\). In particular
+\subsection{The first differing ternary digit}\label{firstdigit}
+For \(d\in\{1,5\}\) set \(T=2^{ds}\). Since \(4d\mid e_i\), the
+relation \(T^4=\omega\) makes the reduction of \(S(\mathbf n)\)
+depend only on \(\mathbf e\bmod3\). To impose this relation, put
+\(U=2^{(ds+1)/2}\) and \(Q_\pm=1+\omega^2T\pm\omega U\). As
+\(U^2=2T\), we have \(Q_+Q_-=1+\omega T^2\) and hence
 \[
-         v_2(E)=Ak+s_2(k)+v_2(G(k)),\qquad E\ne0.
+          T^4-\omega=\omega^2(T-\omega)(T+\omega)Q_+Q_- .
 \]
-The real estimate in Appendix~\ref{realpart} gives an odd common
-divisor \(\Omega>0\) of \(P,Q\) with \(y|Q|+|P|<2^{Ak}\Omega\).
-Since \(2^{Ak}\Omega\mid E\), we obtain
+Of these factors \(T+\omega\) is divisible by \(\lambda\). The other
+three are prime to \(2\lambda\), and modulo any of them we have
 \[
-           2^{Ak}\Omega\ \le\ |E|\ \le\ y|Q|+|P|\ <\ 2^{Ak}\Omega.
+ S(\mathbf n)\equiv C_d=1+\sum_{i=1}^3 2^{t_i}\omega^{e_i/(4d)} .
 \]
-This contradiction rules out every additional square.
+Since \(C_5=\overline{C_1}\), formula~\eqref{swap} reduces all six
+symbol evaluations to a calculation modulo \(9\mathrm N((C_1)_0)\).
+We iterate in this ring using
+\[
+ x_k=2^{(3^k-1)/2},\quad x_2=16,\quad x_{k+1}=2x_k^3,\quad
+ T=2^d x_k^{2d},\qquad U=2^{(d+1)/2}x_k^d .
+\]
+For each of the \(26\) nonzero classes of \(\mathbf e\bmod3\) we
+stop at the first repetition of \(x_k\). A class is excluded if at
+each step at least one of the six symbols is \(\omega\) or \(\omega^2\).
+For \(\mathbf t=(0,1,2)\), \(72\) steps in total exclude all \(26\)
+classes. For \(\mathbf t=(1,3,4)\), \(112\) steps exclude \(24\)
+classes. The two remaining classes each contribute six more
+steps to the calculation modulo \(9\mathrm N((C_1)_0)\).
 
-\clearpage
-\section{Cubes}\label{cube}
+The obstructions at \(Q_+\) and \(Q_-\) can cancel if we use
+their product as modulus. For \(\mathbf t=(1,3,4)\), \(\mathbf e\equiv(0,1,1)\pmod3\) and
+\(d=1\), we have \(C_1=-\omega^2\lambda^3\pi\), where
+\(\pi=-2+3\omega\) has norm \(19\). Modulo \(171\) we have
+\(T\equiv-1\) and \(U\equiv\pm32\), so~\eqref{swap} gives
+\(\chi_{Q_\pm}(C_1)=\chi_\pi(Q_\pm)\). Under
+\(\omega\mapsto7\bmod19\), the residues of \(Q_\pm\) are \(5,13\)
+in some order. Their sixth powers are \(7,11\), corresponding to
+\(\omega,\omega^2\), whose product is \(1\).
 
-\subsection{Two reference triples}
-At each period \(M\), test for cubes modulo selected divisors of
-\(2^M-1\). We count triples up to permutation, allowing zero and
-repeated residues.
-\[
-\begin{array}{@{}lrrrrrrrrr@{}}
- \toprule
- M&1&6&12&36&180&360&720&5040&10080\\
- \text{Triples}&1&5&12&9&4&6&4&4&4\\ \bottomrule
-\end{array}
-\]
-Modulo \(5040\) the last four triples give \((0,1,2)\), \((1,3,4)\)
-and \((-3,-2,1)\). Label the positions in the last class \(\ell,m,n\)
-in that order. Since \(3\mid\ell\), division by \(2^\ell\) preserves
-cubes wherever \(2\) is invertible. The new triple is
-\((m-\ell,-\ell,n-\ell)\equiv(1,3,4)\bmod5040\).
+For the two remaining classes \((1,0,2)\) and \((2,0,1)\) we have
+\(C_d=\pm7\omega\lambda\). Since \((C_d)_0\) is an associate
+of \(7\), it suffices to work modulo \(63\).
+Substitution of \(T\equiv8\) and
+\(U\equiv4\) or \(32\pmod{63}\) in~\eqref{swap}, with
+\(\omega\mapsto2,4\) at the primes above \(7\), gives \(1\) for
+all six symbols, independently of \(k\).
 
-Thus a signed triple \(E\) agrees modulo \(5040\) with either
-\(t=(0,1,2)\) or \(t=(1,3,4)\). If \(E\ne t\), write
-\[
- E=t+s e,\qquad s=3^k,\qquad e\not\equiv(0,0,0)\pmod3.
-\]
-Here \(k\) is maximal. Since \(5040=9\cdot560\), we have \(k\ge2\)
-and \(560\mid e_j\) for every \(j\).
-
-\subsection{Testing the first ternary digit}
-Let \(\omega\) be a primitive cube root of unity. In \(\ZZ[\omega]\)
-put \(N(u+v\omega)=u^2-uv+v^2\). Let \(\chi_Q(P)\) be the cubic
-Jacobi symbol with numerator \(P\) and denominator the primary part
-of \(Q\). We remove factors of \(1-\omega\) and take the associate
-congruent to \(1\bmod3\). A cube modulo \(Q\) has symbol \(0\)
-or \(1\). Only \(\omega\) and \(\omega^2\) give an exclusion.
-
-For \(d\in\{1,5\}\) put \(T=2^{ds}\) and \(U=2^{(ds+1)/2}\).
-The identity \(U^2=2T\) gives the factorization
-\[
- Q_\pm=1+\omega^2T\pm\omega U,\qquad Q_+Q_-=1+\omega T^2 .
-\]
-Modulo each of \(T-\omega,Q_+,Q_-\) we have \(T^4=\omega\).
-Since \(4d\mid e_j\), the normalized sum \(1+\sum_j 2^{E_j}\) reduces to
-\[
-                    C_d=1+\sum_{j=1}^3 2^{t_j}\omega^{e_j/(4d)}.
-\]
-For fixed \(d\) this depends only on \(e\bmod3\). Cubic reciprocity
-and its supplementary laws~\cite[(3)--(5)]{BS} reduce the tests to
-the denominators modulo \(9\) and the primary part of \(C_d\).
-For their evaluation use \(x_k=2^{(3^k-1)/2}\), so
-\[
- x_2=16,\qquad x_{k+1}=2x_k^3,\qquad T=2^dx_k^{2d},\qquad
- U=2^{(d+1)/2}x_k^d .
-\]
-Checking the finite orbits excludes all \(26\) nonzero digit triples
-at \((0,1,2)\) and \(24\) at \((1,3,4)\). The two surviving digits are \((1,0,2)\) and \((2,0,1)\).
-
-\subsection{Why the two factors are tested separately}
-For \(t=(1,3,4)\), \(e\equiv(0,1,1)\bmod3\) and \(d=1\), we have
-\[
- C_1=3+24\omega=-\omega^2(1-\omega)^3\pi,\qquad
- \pi=-2+3\omega,\qquad N(\pi)=19 .
-\]
-Since \(2^9\equiv-1\bmod171\), one has \(T\equiv-1\) and
-\(U\equiv\pm32\bmod171\). Thus \(Q_\pm\) are \(2+33\omega\) and
-\(2-31\omega\) modulo \(171\), in some order. Both norms are
-\(1\bmod9\). Since \(N(\pi)\equiv1\bmod9\) as well, reciprocity
-gives \(\chi_{Q_\pm}(C_1)=\chi_\pi(Q_\pm)\).
-Modulo \(\pi\) we have \(\omega=7\) in \(\mathbb F_{19}\), so the
-residues are \(5,13\). Their sixth powers are \(7,11\), respectively.
-Each excludes a cube, but their product is \(1\) modulo \(19\).
-Testing only the product would lose both exclusions.
-
-\subsection{The 54 lifts to a second digit}
-Each remaining first digit has \(3^3\) lifts modulo 9. For each lift take
+\subsection{The lifts modulo nine}\label{seconddigit}
+To distinguish the \(27\) lifts of each remaining class, we replace
+the relation \(T^4=\omega\) by \(T^3=\omega\). More precisely, put
 \[
  d\in\{1,2,4,5,7,8,10,14,20,28,35,40,56\},\quad
  T=(-1)^{d+1}2^{ds},\quad Q=T^3-\omega .
 \]
-Since \(2d\mid560\), every \(e_j/d\) is even and
-\(2^{se_j}=T^{e_j/d}\). The sign ensures \(T\equiv8\bmod18\).
-Write \(e_j/d\equiv3h_j+i_j\bmod9\) with \(0\le h_j,i_j\le2\).
-As \(T^3\equiv\omega\bmod Q\), the cube must reduce to
+The sign ensures that \(T\equiv8\pmod{18}\) and disappears in
+\(T^{e_i/d}\), since \(2d\mid560\). Modulo \(Q\) we have \(T^9=1\),
+so writing \(e_i/d\equiv3h_i+j_i\pmod9\) with \(0\le h_i,j_i\le2\)
+gives
 \[
- P=1+\sum_{j=1}^3 2^{t_j}\omega^{h_j}T^{i_j}
-    =\alpha+\beta T+\gamma T^2 .
+ S(\mathbf n)\equiv P=1+\sum_i2^{t_i}\omega^{h_i}T^{j_i}
+             =\alpha+\beta T+\gamma T^2\pmod Q.
 \]
-Here \(\alpha=1+8\omega^{h_2}\), and \(\beta,\gamma\) are \(2\) and
-\(16\) times cube roots of unity in some order.
+Here \(j_2=0\) and \(\{j_1,j_3\}=\{1,2\}\), so
+\(\alpha=1+8\omega^{h_2}\) and \(\beta,\gamma\) are \(2\) and \(16\)
+times cube roots of unity in some order.
 
-\subsection{Reducing to a fixed denominator}
-Only \(T\) depends on the depth \(k\). Put
+\smallskip\noindent\emph{Obtaining a fixed denominator.}
+Both arguments of \(\chi_Q(P)\) depend on \(T\). Two polynomial
+divisions reduce the denominator first to a linear polynomial
+and then to a constant. Put
 \[
  A=(\beta^2-\alpha\gamma)/2,\quad B=(\alpha\beta-\omega\gamma^2)/2,
  \quad V=AT+B,\quad R=\alpha A^2-\beta AB+\gamma B^2 .
 \]
-Direct expansion and substitution of \(AT\equiv-B\bmod V\) give
+The two divisions give
 \[
-       \gamma^2 Q=(\gamma T-\beta)P+2V,\qquad
-       A^2P\equiv R\pmod V .
+ \gamma^2Q=(\gamma T-\beta)P+2V,\qquad A^2P\equiv R\pmod V.
 \]
-Each exchange of numerator and denominator contributes a cube root
-of unity from the supplementary laws. With these factors collected
-as \(\omega^j\), the exchanges of \(P,Q\), then \(V,P\), then \(R,V\)
-give
-\begin{equation}\label{exch}
+Applying~\eqref{swap} successively to \((P,Q),(V,P),(R,V)\)
+and denoting the sum of the three exponents of \(\omega\) by \(j\),
+we obtain
+\[
  \chi_P(\gamma)^2\chi_V(A)^2\chi_Q(P)
        =\omega^j\chi_P(2)\chi_R(V).
+\]
+
+\smallskip\noindent\emph{The correction factor.}
+For each of the \(54\cdot13\) choices of lift and multiplier, direct
+substitution at \(T=8\) gives \(u_P=u_Q=u_V=u_A=0\) and \(u_R=1\).
+These equalities hold for all \(T\equiv8\pmod{18}\), since \(A,R\)
+are fixed and \(P,Q,V\) are fixed modulo \(9\). In particular their
+normalized residues modulo \(9\), and hence \(j\bmod3\), do not
+vary with \(k\).
+
+Moreover \(P\equiv1\pmod2\), \(\gamma\) is a power of \(2\) times
+a unit, and \(V\equiv B\pmod A\). Another application of~\eqref{swap}
+therefore shows that \(\chi_P(2),\chi_P(\gamma)\) and \(\chi_V(A)\)
+are constant. All three are nonzero at \(T=8\), so we may cancel to
+obtain
+\begin{equation}\label{correction}
+                  \chi_Q(P)=\omega^K\chi_R(V),
 \end{equation}
-The factors \(\chi_P(\gamma)\) and \(\chi_V(A)\) are checked to be
-nonzero. Cancelling gives \(\chi_Q(P)=\omega^K\chi_R(V)\).
-We now show that a calculation at \(T=8\) determines \(K\bmod3\)
-for every depth.
+where \(j\) and the three constant symbols at \(T=8\) determine
+\(K\bmod3\) without division by \(\chi_R(V)\).
 
-\subsection{The correction factor}
-For a nonzero Eisenstein integer \(X\), write
-\(X=\pm\omega^{j_X}(1-\omega)^{u_X}X_0\), with \(X_0=a_X+b_X\omega
-\equiv1\bmod3\). Put \(n_X=(N(X_0)-1)/3\) and \(r_X=(a_X-1)/3\).
-The exchange law for \(u_Y=0\) is
+\subsection{The nine periods}\label{periods}
+The \(54\) lifts fall into nine orbits, each with a common period
+for all thirteen tests. To see this, let \(\zeta^3=\omega\) and put
+\(L=\mathbb Q(\zeta)\), \(F=\mathbb Q(\omega)\). Expanding the norm
+gives
 \[
-        \chi_Y(X)=\omega^{j_X n_Y+u_X r_Y-j_Y n_X}\chi_X(Y).
+\begin{aligned}
+ 4R&=\gamma^2(\alpha^3+\omega\beta^3+\omega^2\gamma^3
+                           -3\omega\alpha\beta\gamma)\\
+   &=\gamma^2\mathrm N_{L/F}\left(1+\sum_i2^{t_i}\zeta^{e_i/d}\right).
+\end{aligned}
 \]
-For the 54 lifts and 13 multipliers the certificates check
-\(u_P=u_Q=u_V=u_A=0\) and \(u_R=1\). Since \(T\equiv8\bmod9\),
-the unit exponents and the primary parts modulo 9 of \(P,Q,V\)
-agree with those obtained at \(8\). This fixes the three corrections
-in~\eqref{exch}. Moreover \(P\equiv1\bmod2\),
-\(\gamma=2^\ell\omega^i\) and \(V\equiv B\bmod A\).
-Hence \(\chi_P(2)\), \(\chi_P(\gamma)\) and \(\chi_V(A)\)
-are fixed by the same exchange law and the value of \(\chi_A(B)\).
-We never divide by a symbol that could vanish at a later depth.
+The element inside the norm is \(1\) modulo \(2\). Thus \(2\)
+occurs in \(R_0\) with exponent zero or six, according as \(\gamma\)
+is an associate of \(2\) or \(16\). In the latter case
+\(V\equiv B\not\equiv0\pmod2\) since \(\beta\) is an associate of \(2\),
+so this factor contributes \(1\) to the symbol.
 
-\newpage
-\subsection{A test at two depths}\label{endcubes}
-Take \(e\equiv(1,0,2)\bmod9\) and \(d=1\).
-Then \(P=9+2T+16T^2\), \(A=-70\), \(B=9-128\omega\) and
-\(R_0=64(2179-594\omega)\). The factor \(64=2^6\) contributes
-\(1\), since \(V\) is odd. The remaining factor has norm
-\(p=6\,395\,203\), and \(\omega\) maps to \(r=4\,252\,706\bmod p\).
-For \(d=2\) we have \(A=128-9\omega,\ B=70\) and the same prime,
-now with \(r=2\,142\,496\). Since \(T=-2^{2s}\), this gives
-\(V\equiv96\,727\cdot 2^{2s}+70\bmod p\).
-In the table \(W=V^{(p-1)/3}\bmod p\).
-To read \(\chi_R(V)\), replace \(1,r,r^2\) by \(1,\omega,\omega^2\)
-using the value of \(r\) for that row.
+Multiplying the exponent vector by a unit modulo \(9\) acts on the
+element inside the norm by Galois conjugation. It follows that the
+product \(M\) of the distinct odd primes dividing \(\mathrm N(R_0)\)
+is independent of \(d\) and constant on each orbit of lifts under
+\((\ZZ/9\ZZ)^\times\). Since \(e_1\) is a unit modulo \(9\), each
+orbit has six elements and a unique representative with \(e_1\equiv1\pmod9\).
+The symbols themselves must still be evaluated for each lift and
+with the full multiplicities of the prime factors.
+
+For a given orbit it suffices to compute \(V\) modulo each prime
+above a divisor of \(M\). Thus all thirteen tests use the same
+sequence
 \[
-\begin{array}{@{}rrrrrrc@{}}
+ z_2=512,\qquad z_{k+1}\equiv z_k^3\pmod M,\qquad
+ T\equiv(-1)^{d+1}z_k^d\pmod M .
+\]
+For the representative \((1,i,j)\) the table gives the initial
+length \(u\) and period \(v\), so that \(z_{2+u+v}\equiv z_{2+u}\pmod M\).
+\[
+\begin{array}{@{}crrr@{\quad}rrr@{\quad}rrr@{}}
 \toprule
- k&d&K& V\bmod p & W &\chi_R(V)&\chi_Q(P)\\ \midrule
- 2&1&2&5\,605\,259&4\,252\,706&\omega&1\\
- 2&2&1&5\,818\,066&1&1&\omega\\
- 3&1&2&4\,953\,346&2\,142\,496&\omega^2&\omega\\ \bottomrule
+ &\multicolumn{3}{c}{j=2}&\multicolumn{3}{c}{j=5}&\multicolumn{3}{c}{j=8}\\
+ \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ i&M&u&v&M&u&v&M&u&v\\ \midrule
+ 0&6395203&0&23070&2863171&1&1432&5772259&4&106\\
+ 3&3703339&0&324&6193963&0&9054&187183&0&280\\
+ 6&5899627&0&81939&5763691&0&3284&3099403&0&7140\\ \bottomrule
 \end{array}
 \]
-At \(k=2\) the correction cancels the first test's nontrivial symbol.
-Changing \(d\) to \(2\) excludes the lift. At \(k=3\) the first
-multiplier already suffices.
+For each lift and each \(2\le k<2+u+v\), evaluation
+of~\eqref{correction} gives \(\omega\) or \(\omega^2\) for at least
+one multiplier. For example, at \(\mathbf e\equiv(2,3,4)\pmod9\)
+and \(k=29287\), the first twelve multipliers give \(1\) and
+\(d=56\) gives \(\omega^2\). The \(6\sum_M(u+v)=759\,804\)
+checks cover all \(k\ge2\) by periodicity.
 
-\subsection{Covering all depths}
-For each lift take a common modulus \(M\) for the 13 tests, using the
-rational primes under the factors of \(R_0\) other than \(2\).
-Whenever \(2\mid R_0\), the factor \(2^6\) contributes \(1\) as \(2\nmid V\). Iterate
-\(z_2=512,\ z_{k+1}=z_k^3\bmod M\), so \(z_k\equiv2^{3^k}\bmod M\).
-Each modulus serves six lifts.
-The entries \(u,v\) count states before the cycle and in the cycle.
+This excludes every possibility in~\eqref{digits}, proving
+\(\mathbf n=\mathbf t\). The triple \((0,1,2)\) repeats the constant
+position, and the translated case would require \(-\ell=3\) with
+\(\ell>0\). Hence the only solution for \(q=3\) is
+\((a,b,c)=(1,3,4)\), with \(y=3\).
+
+\section{The square sieve}\label{squares}
+Splitting \(2^{2m}\) in the three-term identity on page~1 and
+putting \(w=m+1\) gives
 \[
-\begin{array}{rrr@{\qquad}rrr@{\qquad}rrr}
+  1+2^w+2^{2w-3}+2^{2w-3}=(1+2^{w-1})^2\qquad(w\ge2).
+\]
+As in Section~1.2.3, two exponents coincide. In a solution of~\eqref{eq}
+the corresponding exponents are distinct. We exploit the divisibility
+of their difference to bound \(c\) from below.
+
+\begin{prop}\label{range}
+Any square solution outside Theorem~\ref{main} satisfies
+\[
+                 c\ \text{odd},\qquad c\ge 2.8\cdot10^{24},\qquad a\ge16 .
+\]
+\end{prop}
+
+We give the main steps of the proof, referring to the formalization
+for the auxiliary Pad\'e estimates and the complete congruence
+calculations (Section~\ref{verification}).
+
+\subsection{Preliminary reductions}\label{boundary}
+Reduction modulo \(8\) gives \(a\ge3\). For \(c<2048\) we sieve as
+in Section~\ref{initial}, testing for squares at successive periods
+\(6,12,36,72,360,720,2160\). Since the last period exceeds \(c\),
+the surviving residues determine the exponents themselves, and direct
+evaluation leaves just the four squares in Theorem~\ref{main}.
+
+\smallskip\noindent\emph{Even largest exponent.}
+Write \(c=2m\), \(m\ge1024\), and \(M=2^m\). We first show that
+\[
+                     2a<m+4,\qquad 5m+6<3b.
+\]
+Direct comparison gives \(M+1<y<3M/2-2\), since equality at
+\(M+1\) would give \(2^a+2^b=2M\). If \(a>m\), then
+\(y^2\equiv1\pmod{2M}\), so \(y\equiv\pm1\pmod M\), impossible.
+Thus \(a\le m\). If \(b\le m+1\), then
+\(y^2\le M^2+3M+1<(M+2)^2\), so \(b\ge m+2\).
+If \(2a\ge m+4\), put \(F=1+2^{a-1}\). Then \(y^2\equiv F^2\pmod{4M}\)
+implies \(y\equiv\pm F\pmod{2M}\), contrary to \(F<y<2M-F\).
+
+For the second inequality put \(j=b-m-1\), so \(1\le j\le m-2\),
+and let \(E=2^j-(y-M)\). We have
+\[
+                  (2^j-E)^2=1+2^a+2ME .
+\]
+Thus \(E>0\), by positivity and parity. If \(E=1\), then
+\(2^{2j}=2M+2^a+2^{j+1}\) lies strictly between \(2M\) and \(4M\).
+Now suppose \(E^2\le 2^{j+1}\). Reduction modulo \(2^{j+1}\)
+gives \(E^2=1\) if \(a\ge j+1\), already excluded. Otherwise
+\(E^2=1+2^a\), so \(2^{2j}=(2M+2^{j+1})E\), impossible since
+the right side is divisible by the odd integer \(1+2^{m-j}>1\).
+Hence \(2^{j+1}<E^2<2^{4j-2m-2}\), which gives \(5m+6<3b\).
+
+\smallskip\noindent\emph{Bounding \(a\) by Pad\'e approximation.}
+Suppose \(a\ge26\). Put \(T=\cl{6m/(5a)}\), \(R=\cl{m/(4a)}\)
+and \(B=\min(b-1,(a-2)(T+R))\). For \(s=T,T-1\), take the
+Pad\'e approximant \(P_s/Q_s\) of type \((s,R)\) to \(\sqrt{1+4z}\),
+normalized by \(Q_s(0)=\binom{s+R}{R}\). Then \(P_s,Q_s\in\ZZ[z]\).
+At \(z=2^{a-2}\), the approximation and \(y^2\equiv1+2^a\pmod{2^b}\)
+give \(P_s\equiv\pm yQ_s\pmod{2^B}\) with the same sign for both pairs.
+Using the two inequalities above, the estimates in the formalization
+give \(|P_s|,y|Q_s|<2^{B-1}\). Hence \(P_s=\pm yQ_s\) for both pairs,
+so the determinant \(P_TQ_{T-1}-P_{T-1}Q_T\) vanishes at \(2^{a-2}\).
+
+By the approximation orders, \(z^{T+R}\) divides this determinant.
+Only \(P_TQ_{T-1}\) contributes in degree \(T+R\), with coefficient
+\(4^{T+R}\binom{R+1/2}{T}\binom{T-3/2}{R}\ne0\) since both upper
+arguments are nonintegral. Thus the determinant is a nonzero
+monomial, a contradiction. Hence \(a\le25\).
+
+\smallskip\noindent\emph{Pell equations.}
+To bound the gap \(d=c-b\), write
+\[
+ y^2-DY^2=C,\qquad Y=2^{\fl{b/2}},\quad
+ D=2^{d\bmod2}(1+2^d),\quad C=1+2^a .
+\]
+The unit \(\eta=1+2^{d+1}+2^{\fl{d/2}+1}\sqrt D\) has norm one.
+Multiplying \(y+Y\sqrt D\) by a power of \(\eta\), we obtain
+\(y_0+Y_0\sqrt D\) between \(\sqrt{C/\eta}\) and \(\sqrt{C\eta}\),
+whence \(DY_0^2\le C2^d\). Since \(5m+6<3b\), the integer
+\(2^{\fl{d/2}+1}\) divides \(Y\) and hence \(Y_0\).
+If \(d\ge a\), the bound gives \(|Y_0|\le2^{\fl{d/2}}\), forcing
+\(Y_0=0\). But then \(y_0^2=C\) and \(y_0\mid Y\), impossible
+since \(C>1\) is odd.
+
+With \(0<d<a\le25\), sieving at period \(720\) now leaves
+\[
+ (a,c-b,b\bmod720)=(7,1,5),\ (8,4,4),\ (13,7,5).
+\]
+For \(D=17,258\), descent preserves \(8\mid Y\), and the bound on
+\(Y_0\) gives \(Y_0=8h\) with \(|h|\le1,7\), respectively.
+None of \(257+17\cdot64h^2\) or \(8193+258\cdot64h^2\) in these
+ranges is a square.
+
+For \(D=6\) the only possibilities with \(|Y_0|\le6\) are
+\(y_0=15,\ Y_0=\pm4\). Here \(b\equiv5\pmod{720}\), so
+\(Y\equiv32\pmod{56}\). But \((5+2\sqrt6)^8\equiv1\pmod{56}\),
+and none of the eight powers with exponents \(0,\ldots,7\)
+multiplied by \(15\pm4\sqrt6\) has second coordinate \(32\)
+modulo \(56\). This rules out even \(c\).
+
+\smallskip\noindent\emph{Odd largest exponent.}
+We need a lower bound for \(b\), both to exclude
+\(a=3\) and to compare the exponents in Section~\ref{gaps}.
+Writing \(y^2+D'=2^c\) with \(D'=-(1+2^a+2^b)\), we obtain from
+Bauer and Bennett~\cite[(1.18) and Corollary~1.7]{Bauer}
+\begin{equation}\label{middle}
+ c<\frac{2}{2-1.48}\log_2|D'|<\frac{50}{13}(b+1),
+\end{equation}
+since neither exception \((c,D')=(3,-1),(15,7)\) occurs for
+\(c\ge2048\).
+
+If \(a=3\), the choices \(F=9+2^{b-1}\) and \(t=\min(c-1,2b-3)\)
+give
+\[
+                  F^2-9y^2=2^{2b-2}-9\cdot2^c\equiv0\pmod{2^{t+1}} .
+\]
+Exactly one of \(F\pm3y\) has \(2\)-adic valuation one, so
+\(F\equiv\pm3y\pmod{2^t}\). By~\eqref{middle},
+\(2b-3>13c/25-5>c/2+5\). Thus \(t>c/2+5\) and \(t\ge b\), giving
+\(F+3y<2^{t-1}+9+3\cdot2^{t-4}<2^t\). This forces \(F=3y\),
+which is impossible modulo \(3\).
+
+\smallskip\noindent\emph{The surviving families.}
+We are left with odd \(c\ge2048\) and \(a\ge4\). We sieve at
+periods \(12,84,420,1260,2520,5040\). We separate out three families
+of triples \((r,r,w)\) modulo \(5040\), up to permutation, given by
+\begin{equation}\label{families}
+ w\equiv2r,\qquad r\equiv2w-3,\qquad
+ r\equiv-w-3\quad(w\ \text{even in the last case}).
+\end{equation}
+The first two relations come from the identities in Section~1.2.3
+and at the start of this section. The third reduces to the second
+by a translation, as we shall see below.
+
+Outside these families, further congruences leave, up to permutation,
+ten signed reference triples modulo \(55440\) and one modulo \(720720\).
+Within the families, for \(a\in\{4,5,6,7,10,11\}\), we lift to \(55440\)
+and reduce modulo \(27720\). Up to interchanging \(b,c\), this gives
+twenty more triples with first coordinate fixed at \(a\).
+
+To exclude these possibilities, let \(\mathbf t\) be one of the
+signed triples and \(m\) its modulus. Suppose the exponents in the
+corresponding order are \(\mathbf n=\mathbf t+s\mathbf u\), where
+\(s=m2^j\), \(j\ge0\). For \(d\mid s\) with \(s/d\) odd put \(T=2^d\). Modulo
+\(F=T^h+1\), with \(h=1,2,4\), we have
+\[
+ S(\mathbf n)\equiv1+\sum_{i=1}^3 2^{t_i}T^{(s/d)u_i}\pmod F .
+\]
+Since \(T^{2h}\equiv1\pmod F\), only \(\mathbf u\bmod8\) matters.
+For instance, take \(\mathbf t=(1,-5,-5)\), \(m=55440\) and
+\(\mathbf u\equiv(0,0,1)\pmod2\). With \(d=s/3465\) and \(h=1\)
+the last two terms cancel, leaving \(3\), whose Jacobi symbol is
+\(-1\) since \(F\equiv5\pmod{12}\).
+
+For every \(j\) and every class with an odd entry, taking \(u_1=0\)
+when \(a\) is fixed, the tests cited in Section~\ref{verification} give
+a choice of \(d,h\) with Jacobi symbol \(-1\). Thus all three
+quotients must be even, lifting agreement from \(s\) to \(2s\).
+Iteration forces \(\mathbf n=\mathbf t\), impossible since every
+\(t_i<2048\le c\). Hence \(a\ge8\), \(a\notin\{10,11\}\) and one
+of~\eqref{families} holds. In each case \(r\) is odd, by the relation
+itself or, in the first case, by the oddness of \(c\).
+
+\subsection{The repeated residue}\label{repeated}
+Choose \(e<f\) with residue \(r\) and let \(g\) be the remaining
+exponent. If all three residues coincide, any pair will do.
+Writing \(f-e=2^s m\) with \(m\) odd, we have \(s\ge4\) since
+\(5040\mid f-e\).
+As in Lemma~\ref{example}, cancellation of the two powers gives
+\[
+                    y^2\equiv1+2^g\pmod{2^{2^s}+1}.
+\]
+If \(g\equiv2\pmod4\), then \(u=g/2\) and \(v=2^{s-1}\) are coprime
+and of opposite parity, whence
+\[
+                   \left(\frac{4^u+1}{4^v+1}\right)=-1 .
+\]
+Indeed, by quadratic reciprocity we may put the larger index on top.
+If the lower index is \(j\), reduce the upper index modulo \(2j\)
+to an integer \(i\) with \(|i|\le j\), using \(4^j\equiv-1\pmod{4^j+1}\).
+Replacing \(i\) by \(|i|\) preserves the symbol since
+\(1+4^{-i}=4^{-i}(1+4^i)\). The indices remain coprime and of
+opposite parity, while their maximum decreases until the symbol
+is \(\bigl(\frac25\bigr)=-1\).
+
+It follows that \(w\not\equiv2\pmod4\), excluding both \(a=14\)
+and the first relation in~\eqref{families}. In the third relation
+\(g\) is even, so dividing the square by \(2^g\) gives another
+square in \(\ZZ[1/2]\) with residues \((r-w,r-w,-w)\). These satisfy
+the second relation, with \(-w\not\equiv2\pmod4\) and the same
+gap \(f-e\). The new residues differ by \(r\), so are distinct
+modulo \(2520\).
+
+\subsection{A lower bound for the largest exponent}\label{large}
+We may now work with the single relation \(r-3\equiv2(w-3)\pmod{5040}\).
+The two residues coincide modulo \(2520\) precisely when
+\(w\equiv3\pmod{2520}\). This distinction determines whether the
+same pair of exponents can be used at every prime.
+
+Suppose first that \(r\not\equiv w\pmod{2520}\) and fix a prime
+\(11\le p\le61\). Since \(p\nmid5040\), we may write
+\(w\equiv3+pu\pmod{5040}\). The lifts modulo \(5040p\) that separate the
+pair have the form
+\[
+ (3+2pu+5040i,\ 3+2pu+5040j,\ 3+pu+5040k),
+\]
+where \(0\le u<5040\), \(2520\nmid u\), \(3+pu\not\equiv2\pmod4\),
+\(0\le k<p\) and, by symmetry, \(0\le j<i<p\).
+Testing for squares at primes \(\ell\le236881\) with
+\(2^{5040p}\equiv1\pmod\ell\) leaves \(37\) cases in all, each
+excluded by such a prime \(\ell\le35069761\). Consequently
+\(5040p\mid f-e\) for every \(p\) in the indicated range, giving
+\[
+ c>f-e\ge5040\prod_{11\le p\le61}p>2.8\cdot10^{24}.
+\]
+Here and below, products indexed by \(p\) run over primes.
+
+If \(r\equiv w\pmod{2520}\), the two residues have the same parity,
+so no translation was made. We can therefore write
+\((a,b,c)=(3,3,3)+2520(A',B',C')\). For each prime
+\(11\le p\le113\) we test the triples \(0\le i\le j\le k<p\)
+of residues of the three quotients in increasing order. The primes
+\(\ell\le938089\) satisfying \(2^{2520p}\equiv1\pmod\ell\) leave
+only permutations of \((t,2t,2t)\bmod p\). Although the repeated
+pair may depend on \(p\), two quadratic forms suffice to recover a
+bound for the product of the primes.
+
+\begin{lemma}\label{switch}
+Let \(0\le A'<B'<C'\) be integers. If for each prime \(p\) in a
+finite set \(\mathcal P\) the triple \((A',B',C')\) is congruent
+modulo \(p\) to a permutation of \((t,2t,2t)\) for some \(t=t(p)\),
+then \(\prod_{p\in\mathcal P}p\le3(C')^2\).
+\end{lemma}
+\begin{proof}
+Each such prime divides both
+\[
+ (A'-B')(2A'+2B'-3C'),\qquad (A'-C')(2A'+2C'-3B').
+\]
+Indeed, if \(A'\not\equiv B'\pmod p\), then \(A'+B'\equiv3t\)
+and \(C'\equiv2t\pmod p\), so the second factor of the first product
+vanishes modulo \(p\). Interchanging \(B'\) and \(C'\) gives the
+divisibility of the second product.
+Since the second factors of the two products differ by \(5(B'-C')\),
+at least one product is nonzero, and both have absolute value at most
+\(3(C')^2\).
+\end{proof}
+Taking the primes from \(11\) to \(113\) in Lemma~\ref{switch} gives
+\(c=3+2520C'>2.8\cdot10^{24}\) in the remaining case.
+
+\subsection{A lower bound for the smallest exponent}\label{small}
+It remains to exclude \(a\in\{8,9,12,13,15\}\). Returning to the
+original exponents, write \((b',c')=(b,c)\) if \(a\) has residue
+\(w\), and otherwise put the other exponent with residue \(r\) first.
+For each admissible pair of residues the table gives a signed pair
+\((B,C)\) and the base in which we lift the congruences. Where two
+bases are given, they follow the order of the pairs.
+\[
+\begin{array}{@{}rllc@{}}
 \toprule
- M&u&v&M&u&v&M&u&v\\ \midrule
-187183&0&280&3703339&0&324&5899627&0&81939\\
-2863171&1&1432&5763691&0&3284&6193963&0&9054\\
-3099403&0&7140&5772259&4&106&6395203&0&23070\\ \bottomrule
+ a&(b',c')\bmod5040&(B,C)&\text{Base}\\ \midrule
+8&(13,13),\ (-11,-11)&(13,13),\ (-11,-11)&3\\
+9&(9,-12),\ (15,15)&(9,-12),\ (15,15)&2\\
+12&(21,21),\ (-15,-15)&(21,21),\ (-15,-15)&2,\ 3\\
+13&(13,8)\ \text{or }(13,2528)&(13,8)&3\\
+  &(13,-16),\ (23,23)&(13,-16),\ (23,23)&3,\ 2\\
+15&(15,9)\ \text{or }(15,2529)&(15,9)&2\\
+  &(27,27)&(27,27)&2\\ \bottomrule
 \end{array}
 \]
-For example, the lift in Section~\ref{endcubes} uses the last
-modulus. The state \(512\) returns after \(23\,070\) iterations.
-Each multiplier uses \(T\equiv(-1)^{d+1}z_k^d\bmod M\), so all
-thirteen tests repeat together. For \(M=5\,772\,259\) we must
-also check the four states before the cycle begins.
-
-The finite assertion checked in Lean is that for every lift and
-every state before the first repetition, \emph{some} multiplier
-gives \(\omega\) or \(\omega^2\). The multiplier may depend on both.
-There are \(6\sum_M(u+v)=759\,804\) pairs of lifts and states.
-By Section~\ref{move} this covers every depth \(k\ge2\).
-
-\subsection{Conclusion}
-Any departure from a reference triple would fail a cube test,
-so \(E=t\). The triple \((0,1,2)\) would repeat the constant
-term. The translated class would require \(-\ell=3\), although
-\(\ell>0\). This leaves only
+\noindent\emph{Initial congruences.}
+We lift \((b',c')\equiv(B,C)\pmod{2520}\) while retaining the
+original residues modulo \(5040\), since for \((13,2528)\) and
+\((15,2529)\) the second coordinate agrees with \(C\) only modulo
+\(2520\). For \(p=11,13,17,19,23,43,71,97,101,113,127\)
+we test at primes \(\ell\le1905499\) with \(2^{5040p}\equiv1\pmod\ell\).
+This gives agreement modulo \(2520p\) for each \(p\), hence modulo
 \[
-                 (a,b,c)=(1,3,4),\qquad y^3=1+2+8+16=27 .
+ H=2520\prod p=1\,149\,129\,604\,657\,548\,554\,040,\qquad
+ \gcd(H,5040)=2520 .
 \]
-Together with Section~\ref{sq} and the exponent bound in
-Section~\ref{classification}, this proves Theorem~\ref{main}.
+For \((a,B,C)=(13,13,-16)\) a further lift at
+\(5040\cdot71^2\) gives agreement modulo \(71H\).
 
-\clearpage
-\appendix
-\section{The square sieve and the two gaps}\label{appA}
+\smallskip\noindent\emph{Ternary lifting.}
+Let \(t=m3^k\), where \(m=H\) or \(71H\) as above. Given agreement
+modulo \(t\), write \((b',c')\equiv(B+it,C+jt)\pmod{3t}\) with
+\(0\le i,j<3\). We first look for a divisor
+of \(2^{3t}-1\) at which the sum has Jacobi symbol \(-1\).
 
-\subsection{Initial reductions}\label{initial}
-Since \(y^2\equiv1\bmod8\), we have \(a\ge3\).
-At period \(M\), test the sum in~\eqref{four} for a square modulo
-selected divisors of \(2^M-1\). To pass to period \(uM\), replace
-each position \(r\) by \(r+jM\), \(0\le j<u\), and test again.
-
-For \(c<2048\), the periods \(6,12,36,72,360,720,2160\) suffice to
-recover exact positions and check the survivors. For even \(c\ge2048\),
-a Pad\'e estimate and a Pell descent give \(a\le25\) and \(0<c-b<a\).
-At period \(720\), the sieve restricts \((a,c-b,b\bmod720)\)
-to \((7,1,5),(8,4,4),(13,7,5)\). Writing \(Y=2^{\fl{b/2}}\)
-gives \(y^2-DY^2=1+2^a\) with \(D=6,17,258\), respectively.
-A Pell descent excludes these cases. A separate approximation excludes
-\(a=3\) for large odd \(c\).
-For odd \(c\), lift the positions through periods
-\(12,84,420,1260,2520,5040\). Congruence tests at multiples of
-\(5040\) and tests of the first differing binary digit eliminate the
-exceptions to~\eqref{families}, apart from the four known solutions.
-Tests fixing the first position also give \(a\ge8,\ a\notin\{10,11\}\).
-
-\subsection{Cancellation of a repeated pair}\label{pair}
-Choose two positions \(e<f\) with residue \(r\) and let \(g\) be the
-remaining position. Write \(f-e=2^s m\) with \(m\) odd and \(s\ge2\).
-Modulo \(2^{2^s}+1\) the two powers cancel. If \(g=2u\) with \(u\)
-odd, we obtain \(y^2\equiv4^u+1\bmod(4^v+1)\) for \(v=2^{s-1}\).
-But the Jacobi symbol \(\bigl(\frac{4^u+1}{4^v+1}\bigr)\) is \(-1\).
-
-Indeed \(u,v\) are coprime and have opposite parity. By reciprocity
-put the larger index on top. Reduce it modulo twice the smaller
-index, taking the absolute value of a least absolute residue. This
-preserves the symbol since \(1+4^{-i}\) differs from \(1+4^i\) by a
-square factor. The indices remain coprime and of opposite parity,
-and their maximum decreases. We end with \((0,1)\) and symbol
-\(\bigl(\frac25\bigr)=-1\), a contradiction. Thus \(w\not\equiv2\bmod4\).
-
-When \(r\equiv w\bmod2520\), for each prime \(11\le p\le113\)
-test \((3+2520i,3+2520j,3+2520k)\), \(0\le i\le j\le k<p\),
-at odd primes \(\ell\le938089\) with \(2^{2520p}\equiv1\bmod\ell\).
-Every surviving \((i,j,k)\) permutes \((t,2t,2t)\) modulo \(p\).
-
-\subsection{Reference pairs for the small positions}\label{centers}
-If \(a\equiv w\bmod5040\), put \((b',c')=(b,c)\).
-Otherwise put the other position with residue \(r\) first.
-Keep this order as the residues lift to the reference pairs \((B,C)\).
+The case \((a,B,C)=(8,13,13)\), \(\{i,j\}=\{1,2\}\) admits a
+single calculation valid for every \(k\). Take \(T=2^{18\cdot3^k}\)
+and \(F=T^2-T+1\), so that \(T^3\equiv-1\pmod F\).
+Since \(H/36\equiv1\pmod3\), we have \(2^t\equiv T^2\pmod F\)
+and hence
 \[
-\begin{array}{@{}cll@{}}
+ y^2\equiv257+2^{13}(T^2+T^4)\equiv-7935=-15\cdot23^2\pmod F .
+\]
+Here \(F\equiv1\pmod{12}\) and \(F\equiv3\pmod5\), while
+\(23\nmid F\) since otherwise \(T\) would have order six modulo \(23\).
+Quadratic reciprocity gives \(\bigl(\frac{-7935}{F}\bigr)=-1\).
+
+More generally, for \(t=2dh\) and \(T=2^d\), the multipliers
+\(2^{it}\) reduce modulo \(F=T^2-T+1\) to \(1,T-1,-T\) according
+as \(ih\equiv0,1,2\pmod3\). After clearing powers of two and
+removing common factors, the numerator is linear in \(T\). For
+a primitive linear form \(U+VT\), the congruence
+\[
+             V^2 F\equiv U^2+UV+V^2\pmod{U+VT}
+\]
+allows reciprocity to replace \(F\) by a fixed norm. The signs and
+the removed factors are checked separately. Choosing \(d\) proportional
+to \(3^k\) then gives a finite calculation by repeated cubing.
+
+For \(k<4\) we check the digits directly. For \(k\ge4\) two
+triples require further congruences. If just one digit vanishes
+at \((12,-15,-15)\) or \((13,13,-16)\), the sieve also gives agreement
+modulo \(D=107\cdot109\) or \(103\), respectively. Since \(\gcd(D,t)=1\),
+replacing \(t\) by \(Dt\) multiplies both digits by the unit
+\(D^{-1}\bmod3\). The extra tests exclude these pairs.
+
+\smallskip\noindent\emph{The diagonal case.}
+For \(k\ge4\) and \(i=j\ne0\) at \((13,13,-16)\) the sieve gives agreement
+modulo \(J=5040\prod_{11\le p\le163}p\). As \(v_3(J)=v_3(71H)=2\),
+agreement modulo \(J\) and \(71H\cdot3^k\) implies agreement modulo
+\(J\cdot3^k\). Both new digits are \(2i\bmod3\), since
+\(J/9\equiv1\) and \(71H/9\equiv2\pmod3\).
+
+We choose \(24\) moduli for which the Jacobi symbols of \(y^2\)
+multiply to \(-1\). Put \(L=43\cdot101\cdot127\), \(M=46\cdot15585253\)
+and \(p=10676502420576787\). Using \(p-1=27LM\), one checks that
+\(2\) is a primitive root modulo the prime \(p\). Thus
+\(T=2^{L3^{k+2}}\) has order \(M\) in \(\mathbb F_p\).
+
+For each odd divisor \(f\) of \(J/(18L)\) put
+\[
+ X=T^f,\qquad Q=(X^2-X+1)/3,\qquad h=J/(18Lf).
+\]
+We can choose \(23\) such \(f\), one in each class modulo \(23\), with
+\(f\equiv1\pmod{M/23}\) and \(h\equiv1\pmod3\)
+(Section~\ref{verification}). Thus \(X\) runs through \(T\xi\) with
+\(\xi^{23}=1\) in \(\mathbb F_p\). For the last test take \(f=23\),
+giving \(h\equiv2\pmod3\).
+
+Let \(e\in\{1,2\}\) satisfy \(e\equiv2ih\pmod3\). Put
+\(U_1=21845\), \(U_2=-178978816\), \(V=178956971\) and
+\(W=(U_e+VX)/3\). Since \(X\equiv-1\pmod9\), \(W\) is integral
+and \(3\nmid Q\). Using \(2^{J\cdot3^k}=X^{2h}\) and
+\(X^3\equiv-1\pmod Q\), we obtain
+\[
+ (256y)^2\equiv8193\cdot65536+536870913X^{2e}
+ \equiv(-1)^{e+1}9W\pmod Q.
+\]
+The identity \(U_e^2+U_eV+V^2=3p\) gives
+\[
+ p-V^2Q=W(U_e+V-VX).
+\]
+Since \(\gcd(V,W)=1\) and \(p\equiv Q\equiv3\pmod8\), reciprocity
+on the odd part of \(W\) and the supplementary law for \(2\) give
+\(\bigl(\frac WQ\bigr)=\bigl(\frac Wp\bigr)\). Hence
+\[
+ \left(\frac{(256y)^2}{Q}\right)=
+ (-1)^{e+1}\left(\frac3p\right)\left(\frac{U_e+VX}{p}\right).
+\]
+
+Write \(U\) for the common value of \(U_e\) in the first \(23\) tests
+and \(U'\) for its value in the last. By the norm identity and
+\(U_1+U_2=-V\), the ratios \(U/V,U'/V\) are the two primitive cube
+roots of unity in \(\mathbb F_p\). Thus \((U/V)^{23}=U'/V\) and
+\[
+ \prod_{\xi^{23}=1}(U+VT\xi)=U^{23}+(VT)^{23}=V^{22}(U'+VT^{23}).
+\]
+The product is nonzero since \(-T^{23}\) has order dividing \(M\),
+which is prime to \(3\). The sign \((-1)^{e+1}\) reverses in the
+last test. Since \(V^{22}\) is a square, the product of all \(24\)
+symbols is \(-1\), impossible for a square.
+
+\smallskip\noindent\emph{Binary lifting.}
+Lemma~\ref{example} excludes \((9,15,15)\), while a single binary
+digit at each step suffices for \((13,23,23)\) and \((15,27,27)\),
+starting with the divisor \(27720\) of \(H\). For the other three
+triples we use two digits at a time. With
+\(R=31\cdot37\cdot47\cdot59\cdot139\), the initial tests give
+agreement modulo the following values of \(t\).
+\[
+\begin{array}{@{}cccc@{}}
  \toprule
- a &(b',c')\bmod5040 &(B,C)\\ \midrule
- 8  &(13,13),\ (-11,-11)&(13,13),\ (-11,-11)\\
- 9  &(9,-12),\ (15,15)&(9,-12),\ (15,15)\\
- 12 &(21,21),\ (-15,-15)&(21,21),\ (-15,-15)\\
- 13 &(13,8)\ \text{or }(13,2528)&(13,8)\\
-    &(13,-16),\ (23,23)&(13,-16),\ (23,23)\\
- 15 &(15,9)\ \text{or }(15,2529)&(15,9)\\
-    &(27,27)&(27,27)\\ \bottomrule
+ (a,B,C)&(9,9,-12)&(12,21,21)&(15,15,9)\\ \midrule
+ t&HR&2\cdot137HR&H\\ \bottomrule
 \end{array}
 \]
-For \(p=11,13,17,19,23,43,71,97,101,113,127\), tests at period \(5040p\)
-give \((b',c')\equiv(B,C)\bmod2520p\). Thus the common modulus is
-\(M_0=2520\prod p=1\,149\,129\,604\,657\,548\,554\,040\).
-We keep the residues modulo \(5040\) since \(\gcd(M_0,5040)=2520\). For \((13,13,-16)\) the period
-\(5040\cdot71^2\) gives modulus \(71M_0\). Binary and ternary tests
-exclude every first difference. Lemma~\ref{gapex} suffices for \((9,15,15)\).
+Write \(b'-B=tu,\ c'-C=tv\) and put \(T=2^d\) for a divisor
+\(d\) of \(t\). Modulo \(T+1\) or \(T^2+1\), the power \(2^{tu}=T^{(t/d)u}\)
+depends only on \(u\bmod4\), and similarly for \(v\). For every
+successive doubling of the initial modulus, the character calculations
+cited in Section~\ref{verification} exclude all twelve residue pairs with
+at least one odd entry. Thus agreement modulo \(t\) implies agreement
+modulo \(2t\).
 
-\subsection{The two gap estimates}\label{lowgap}
-For the first bound in~\eqref{bounds} write \(c=2m+15\) and
-\(n=\fl{m/204}\ge10^{20}\). In the method of Bauer and Bennett~\cite{Bauer},
-the Pad\'e pair with indices \((5n,17n)\) has a common coefficient divisor
-at least \(2^{4.14n}\). The resulting estimate applied to
-\(0<y^2-2^c<2^{b+1}\) gives \(13c<50(b+1)\).
+In either base the congruences force equality over the integers,
+so \((b',c')=(B,C)\). Since in every row two of \(a,B,C\) coincide,
+this contradicts \(a<b<c\) and proves Proposition~\ref{range}.
 
-For the second bound put \(u=\fl{(c-3)/(2A)}+1\) and suppose \(A>24u^2\).
-Truncating \(\sqrt{1+4X(1+Y)}\) at degree \(u\) in \(X\) gives
+\section{The relative sizes of the exponents}\label{gaps}
+For any further square, Proposition~\ref{range} and~\eqref{middle}
+give a lower bound for \(b\) proportional to \(c\). We now show
+that \(a\) grows at most as \(c^{2/3}\).
+
+\begin{lemma}\label{gap}
+If \(A=a-2\), then \(A^3<54c^2\).
+\end{lemma}
+\begin{proof}
+Put \(u=\fl{(c-3)/(2A)}+1\). To prove \(A\le24u^2\), suppose
+\(A>24u^2\).
+
+\smallskip\noindent\emph{Truncation.}
+Set \(X_0=2^A\), \(Y_0=2^{b-a}\). Since
+\(y^2-2^c=1+4X_0(1+Y_0)\), we truncate \(\sqrt{1+4X(1+Y)}\) at
+degree \(u\) in \(X\), obtaining
 \[
- F=1+2\sum_{i=1}^u (-1)^{i-1}\frac1i\binom{2i-2}{i-1}X^i(1+Y)^i .
+ F=1+2\sum_{i=1}^u(-1)^{i-1}\frac1i\binom{2i-2}{i-1}X^i(1+Y)^i .
 \]
-The Catalan numbers here are integers bounded by \(4^{i-1}\).
-Thus \(\|F\|_1\le(3+4\cdot8^u)/7<2^{3u}\), where the norm sums
-absolute coefficients. Also \(4X^{u+1}\mid F^2-1-4X(1+Y)\).
-At \(X_0=2^A,\ Y_0=2^{b-a}\), the two odd numbers \(F(X_0,Y_0)\)
-and \(y\) therefore agree up to sign modulo \(2^t\) whenever
-\(t\le\min(c-1,(u+1)A)\).
-
-Give \(X^iY^j\) weight \(iA+j(b-a)\). Consider the disjoint blocks
+The Catalan numbers \(\binom{2i-2}{i-1}/i\) are integers bounded by
+\(4^{i-1}\), so the sum of the absolute values of the coefficients
+satisfies \(\|F\|_1\le(3+4\cdot8^u)/7<2^{3u}\). Since
+\(4X^{u+1}\mid F^2-1-4X(1+Y)\), factoring the difference
+of squares as in the case \(a=3\) gives
 \[
-  [t-3u,t),\qquad t=\fl{c/2}+2+3us,\qquad s=0,\ldots,u+1.
+ F(X_0,Y_0)\equiv\pm y\pmod{2^t}
+ \qquad\bigl(t\le\min(c-1,(u+1)A)\bigr).
 \]
-The cutoffs are allowed since \(3u(u+1)<A/4\),
-\(\fl{c/2}+2\le uA+3\) and \(c\ge A+4\). Their total length is
-less than \(A\), so each \(j=0,\ldots,u\) contributes at most one
-weight. At least one block is empty. Keep the terms below its cutoff
-in \(P_0\). Then
-\[
- |P_0(X_0,Y_0)|\le\|F\|_1 2^{t-3u-1}<2^{t-1},\qquad y<2^{t-1}.
-\]
-The congruence forces \(P_0(X_0,Y_0)=\pm y\).
 
-Now \(Q_0=P_0^2-1-4X(1+Y)\) has norm below \(2^{6u}\) and value
-\(2^c\). Group its terms by weight, separating adjacent terms when
-their weights differ by more than \(6u\). At such a gap, let \(f\)
-be the next weight. The sum below the gap is congruent to \(2^c\)
+To turn this congruence into an equality, assign to \(X^iY^j\)
+the weight \(iA+j(b-a)\) and consider the \(u+2\) intervals
+\[
+ [t-3u,t),\qquad t=\fl{c/2}+2+3us,\qquad 0\le s\le u+1 .
+\]
+All these \(t\) are admissible since \(3u(u+1)<A/4\),
+\(\fl{c/2}+2\le uA+3\) and \(c\ge A+4\). Their intervals are
+consecutive and have total length less than \(A\), so for each
+\(0\le j\le u\) at most one weight lies in their union.
+Choose an interval containing no weight of \(F\) and let \(P_0\)
+consist of the terms of weight less than its right endpoint \(t\).
+The discarded terms vanish modulo \(2^t\), while
+\[
+ |P_0(X_0,Y_0)|\le\|F\|_1\,2^{t-3u-1}<2^{t-1},\qquad y<2^{(c+1)/2}\le2^{t-1}.
+\]
+The preceding congruence therefore gives \(P_0(X_0,Y_0)=\pm y\).
+
+\smallskip\noindent\emph{Passage to a polynomial identity.}
+The polynomial \(Q_0=P_0^2-1-4X(1+Y)\) takes the value \(2^c\)
+at \((X_0,Y_0)\), and cancellation of the constant term gives
+\(\|Q_0\|_1\le ((3+4\cdot8^u)/7)^2+8<2^{6u}\).
+Order the monomials of \(Q_0\) by weight, separating them into
+groups at gaps greater than \(6u\). If \(f\) is the first weight
+after such a gap, the sum preceding it is congruent to \(2^c\)
 modulo \(2^f\) and has absolute value less than \(2^{f-1}\).
-Exactly one group therefore contributes \(2^c\). All others vanish.
+It is therefore zero for \(f\le c\) and \(2^c\) for \(f\ge c+2\),
+while \(f=c+1\) is impossible. Exactly one group thus contributes
+\(2^c\), and the others sum to zero individually.
 
-For adjacent indices within a group the difference \((p,q)\) satisfies
+The difference \((\alpha,\beta)\) between any two successive exponent
+pairs in a group satisfies
 \[
-       |pA+q(b-a)|\le6u,\qquad |p|,|q|\le2u.
+ |\alpha A+\beta(b-a)|\le6u,\qquad |\alpha|,|\beta|\le2u .
 \]
-Two independent differences would give \(A\le24u^2\) by elimination.
-All such differences are therefore parallel. They satisfy \(q\ne0\)
-and \(pq\le0\). Take \(h=|q|,\ j=|p|\) for any one difference,
-or \(h=j=1\) if none exists. Substituting \(X=X_0Z^h,\ Y=Y_0Z^j\)
-gives each group a single positive degree and preserves its
-cancellations. Consequently
-\[
-       P_0(X_0Z^h,Y_0Z^j)^2=1+2^a Z^h+2^b Z^{h+j}+2^c Z^\ell,\qquad \ell>0 .
-\]
-This is impossible. If the positive degrees are \(r<s<2n\), reverse
-and normalize if necessary so that \(s>n\). The square root with constant
-term one must match the expansion of \((1+\alpha Z^r)^{1/2}\) through
-degree \(n\), where \(\alpha>0\). Thus \(r\mid n\). If \(r=n\) its square
-has only three terms. Otherwise its two highest coefficients have
-opposite signs, giving a negative coefficient at \(2n-r\).
-With two positive degrees the same argument forces \(r=n\) and
-\(\alpha^2=4\beta\) for the leading coefficient \(\beta\), although
-exactly one of \(\alpha,\beta\) has an odd prime divisor.
-One positive degree would force a constant root.
-Hence \(A\le24u^2\), so \(A^3\le6(c-3+2A)^2<54c^2\).
+Two linearly independent differences would give
+\(|\alpha\beta'-\alpha'\beta|A\le24u^2\) on eliminating \(b-a\), a contradiction.
+Thus all differences are parallel, with \(\beta\ne0\) and \(\alpha\beta\le0\).
+Taking \(h=|\beta|,\ j=|\alpha|\) from any such difference, or \(h=j=1\)
+if there is none, we substitute \(X=X_0Z^h,\ Y=Y_0Z^j\).
+Since \(\alpha h+\beta j=0\), all the monomials in each group acquire the
+same degree, which is positive as they all contain \(X\). The
+cancellations within each group are preserved, giving
+\begin{equation}\label{poly}
+ P_0(X_0Z^h,Y_0Z^j)^2=1+2^a Z^h+2^b Z^{h+j}+2^c Z^\ell,\qquad \ell>0 .
+\end{equation}
 
-\clearpage
-\section{Parameters and bounds for the approximation}\label{appB}
-\subsection{Choosing the blocks}
-With the notation of Section~\ref{sim}, choose the row containing \(c/b\) and \(a\), and put \(J=\cl{t}-1\).
-The bounds \(a_0\le a\) and \(tb\le c\le2\theta b\) will be used in
-the size estimate. The last column gives the required lower bound for \(\log_2(\Omega)/N\).
-\begin{equation}\label{rows}
+\smallskip\noindent\emph{The support of the square.}
+Write \(P(Z)=P_0(X_0Z^h,Y_0Z^j)=\sum_{i=0}^n p_iZ^i\), with
+\(p_0=1\) and \(p_n\ne0\). If \(P\) has an interior term, let
+\(m\) be the largest index strictly between \(0\) and \(n\) with
+\(p_m\ne0\). The coefficients of \(P^2\) at \(2n\) and \(n+m\)
+are nonzero, leaving room for just one positive degree \(r\le n\).
+This is the least positive degree in \(P\), so \(r<n\) and
+\[
+        P(Z)\equiv (1+\alpha Z^r)^{1/2}\pmod{Z^{n+1}}
+                  \qquad(\alpha>0).
+\]
+It follows that \(r\mid n\) and \(m=n-r\). The last two binomial
+coefficients have opposite signs, so the coefficient
+\(2p_np_{n-r}\) at \(2n-r\) is negative, contrary to~\eqref{poly}.
+
+\begin{samepage}
+If \(P=1+\gamma Z^n\), exactly two powers of two on the right
+of~\eqref{poly} must combine. Their sum has an odd prime divisor
+since their exponents are distinct. This is impossible, as the two
+coefficients \(2\gamma,\gamma^2\) have the same odd prime divisors.
+We conclude that \(A\le24u^2\), whence
+\(A^3\le6(c-3+2A)^2<54c^2\).
+\qedhere\par\end{samepage}
+\end{proof}
+
+Put \(N=b/A\). Combining \(b>0.25999c\) from~\eqref{middle} with
+Lemma~\ref{gap} gives \(N^3>(0.25999)^3c/54\), so that
+Proposition~\ref{range} yields
+\begin{equation}\label{scale}
+ c/b<3.848,\qquad N>8\cdot10^6,\qquad N>10^{17}\ \text{if }a=16,17 .
+\end{equation}
+
+\section{Simultaneous approximation}\label{blocks}
+Set \(z=2^a,\ D=1+z\), and define \(Y\) by the binomial expansions
+at \(1\) in \(\ZZ_2\),
+\[
+ Y=\sqrt D\,(1+2^b/D)^{1/2}
+   =\sqrt D\sum_{j\ge0}\binom{\half}{j}2^{jb}D^{-j}.
+\]
+Since \(y^2-Y^2=2^c\), one of \(y\pm Y\) has valuation one and
+the other has valuation \(c-1\). Fix \(\sigma\in\{1,-1\}\) such that
+\(\sigma y\equiv Y\pmod{2^{c-1}}\). We seek integers \(P,Q\)
+for which \(E=\sigma yQ-P\) has large but finite \(2\)-adic
+valuation, with \(|P|+y|Q|\) small enough to give a contradiction.
+
+\subsection{Choice of the multiplier}\label{multiplier}
+In the \(j\)th summand of \(Y\) expand \(\sqrt D\) in powers of
+\(z\), leaving \(D^{-j}\) intact. The term in \(z^i2^{jb}\) has
+valuation at least \(Ai+j(b-2)\), since the denominator of
+\(\binom{\half}{i}\) divides \(4^i\). For a target valuation just
+below \(tb\), with \(c/2<tb\le c\), the indices of interest in the
+\(j\)th summand therefore extend up to about \((t-j)N\).
+
+The last terms of each truncation can be large in absolute value.
+We use a single polynomial multiplier to cancel a block of final
+coefficients in each sum. Wider blocks shorten the sums but
+increase the degree of the multiplier.
+
+Let \(\mathcal D=Z\,d/dZ\) and let \(G\) be a polynomial of degree
+\(R\). Since \(\mathcal D Z^i=iZ^i\), we have
+\begin{equation}\label{operator}
+ H_G(Z)\sqrt{1+Z}=G(\mathcal D)(1+Z)^{R+1/2}
+   =\sum_{i\ge0}C_i Z^i,\qquad C_i=\binom{R+1/2}{i}G(i),
+\end{equation}
+where \(H_G\) is a polynomial of degree at most \(R\). Indeed,
+\(G(\mathcal D)\) is a linear combination of \(Z^j(d/dZ)^j\) for
+\(0\le j\le R\), which after division by \(\sqrt{1+Z}\) give
+multiples of \(Z^j(1+Z)^{R-j}\).
+
+Each nonnegative integer root of \(G\) thus cancels one coefficient.
+Since the exponents \(1/2-j\) differ by integers, clearing powers
+of \(D\) leaves the same square root in every summand. This permits
+a single multiplier \(H_G\) for all \(j\). For the case of pairwise
+nonintegral differences see Bennett, Martin and
+O'Bryant~\cite[Section~2]{BMO}.
+
+\subsection{The approximation parameters}\label{construction}
+We choose \(t,\theta\) with \(tb\le c\le2\theta b\) and \(\theta<t\),
+so only the summands with \(0\le j\le J=\cl{t}-1\) require
+cancellation. For intervals of width \(Nw_j\) before rounding,
+the estimates in Section~\ref{sizes} use \(a\ge a_0\) and an odd
+common divisor of \(P,Q\) of size at least \(2^{gN}\).
+\begin{equation}\label{parameters}
 \begin{array}{@{}lrrrrr@{}}
  \toprule
  c/b & a_0&t&\theta&1000(w_0,\ldots,w_J)& g\\\midrule
@@ -662,198 +1087,495 @@ the size estimate. The last column gives the required lower bound for \(\log_2(\
  \bottomrule
 \end{array}
 \end{equation}
-Let \(u_j=t-j,\ l_j=u_j-w_j\) and
-\[
- L_j=\cl{Nl_j},\qquad U_j=\fl{Nu_j},\qquad W_j=U_j-L_j+1,
- \qquad K=\cl{\log_2(4N)},\qquad k=U_0-K.
-\]
-The intervals \([L_j,U_j]\) are disjoint, and \(L_0<k<U_0\).
-The integer-valued polynomial
-\begin{equation}\label{G}
- G(Y)=\binom{Y-L_0}{k-L_0}\binom{Y-k-1}{K}
-             \prod_{j=1}^J\binom{Y-L_j}{W_j}
-\end{equation}
-has precisely the prescribed zeros. The first two factors vanish
-on \([L_0,k-1]\) and \([k+1,U_0]\), respectively. Each remaining
-factor cancels a whole interval. Thus
-\[
-      R=\deg G=\sum_{j=0}^J W_j-1<N .
-\]
+For example, when \(2\le c/b\le3\), we take \(t=2\) and
+use the first two summands of \(Y\). In the first we cancel
+indices in \([1.788N,2N]\) with one exception. In the second
+we cancel every index in \([0.870N,N]\). The exception will
+determine the valuation of the error.
 
-\subsection{The valuation of the error}
-\begin{lemma}\label{valuation}
-For some sign \(\sigma\), \(E=\sigma yQ-P\) is nonzero and
+In general put \(u_j=t-j,\ \ell_j=u_j-w_j\), and denote the endpoints and
+lengths of the intervals of integers by
 \[
-          \vv(E)=Ak+s_2(k)+\vv(G(k)),\qquad
-          Ak\le\vv(E)\le Ak+3K<tb-6.
+ L_j=\cl{N\ell_j},\qquad U_j=\fl{Nu_j},\qquad W_j=U_j-L_j+1 .
+\]
+To ensure \(E\ne0\), we leave one coefficient uncancelled in the
+first interval, at
+\[
+                    k=U_0-K,\qquad K=\cl{\log_2(4N)}.
+\]
+The term at \(k\) will have strictly lower valuation than the
+rest of the error. Omitting \(k\) from the roots of \(G\) costs \(O((\log N)^2)\) in the logarithmic estimate
+of Section~\ref{products}.
+
+\smallskip\noindent\emph{The two integers.}
+By~\eqref{scale} the intervals are disjoint and \(L_0<k<U_0\).
+We take the integer-valued polynomial
+\begin{equation}\label{G}
+ G(X)=\binom{X-L_0}{k-L_0}\binom{X-k-1}{K}
+       \prod_{j=1}^J\binom{X-L_j}{W_j}.
+\end{equation}
+Its degree is \(R=\sum_j W_j-1<N\), and its roots are precisely the
+specified indices other than \(k\). With \(Q=D^J H_G(z)\), truncate
+the \(j\)th summand of \(QY\) just before \(L_j\) to obtain
+\begin{equation}\label{num}
+ P=\sum_{j=0}^J 2^{jb}\binom{\half}{j}D^{J-j}
+                \sum_{0\le i<L_j} C_i z^i .
+\end{equation}
+The coefficients of degree \(i\) in \((1+Z)^{\pm1/2}\) have
+denominators dividing \(4^i\). By~\eqref{operator} and convolution
+the same holds for \(C_i\) and \([Z^i]H_G\), so \(z^i\) and \(2^{jb}\)
+clear all denominators in \(P,Q\).
+
+\begin{lemma}\label{val}
+With \(s_2(k)\) denoting the number of ones in the binary expansion
+of \(k\), the error \(E=\sigma yQ-P\) satisfies
+\[
+ Ak\le v_2(E)=Ak+s_2(k)+v_2(G(k))\le Ak+3K<tb-6 .
+\]
+In particular \(E\ne0\).
+\end{lemma}
+\begin{proof}
+Replacing \(\sigma y\) by \(Y\) changes \(E\) by a multiple of
+\(2^{c-1}\). The summands with \(j>J\) have valuation at least
+\((J+1)(b-2)\ge tb-6\), while for \(j\le J\) the terms with
+\(i>U_j\) have valuation at least \(Ai+j(b-2)>tb-2j\).
+By~\eqref{G} the only term left to consider in \(QY-P\) is
+\(D^JC_kz^k\).
+
+Each factor in the falling numerator of \(\binom{R+1/2}{k}\)
+has valuation \(-1\). Using \(v_2(k!)=k-s_2(k)\) we obtain
+\[
+ v_2(D^JC_kz^k)=ak-k-v_2(k!)+v_2(G(k))
+             =Ak+s_2(k)+v_2(G(k)).
+\]
+The first two factors of \(G(k)\) are \(1,(-1)^K\). Each remaining
+binomial coefficient has nonnegative upper argument below
+\(4N\le2^K\), hence valuation at most \(K\) by Legendre's formula.
+Since \(J\le2\), \(s_2(k)\le K\) and \(Ak\le tb-AK\) with \(A\ge14\),
+the displayed valuation is at most \(Ak+3K<tb-6\), as required.
+\end{proof}
+
+\section{The size of the approximants}\label{sizes}
+By Lemma~\ref{val}, every positive odd common divisor \(\Omega\)
+of \(P,Q\) gives \(|E|\ge2^{Ak}\Omega\). To contradict this we
+shall prove, with \(g\) as in~\eqref{parameters},
+\begin{equation}\label{target}
+       y|Q|+|P|<2^{Ak+gN},\qquad \log_2\Omega\ge gN .
+\end{equation}
+In the first four ranges we may take \(\Omega=1\). Only the range
+\(3<c/b<3.848\) with \(a=16\) or \(17\) requires an estimate for
+the common divisor.
+
+\subsection{Reversal of the multiplier}
+The numerator~\eqref{num} involves the low coefficients in
+\eqref{operator}, whereas at \(z=2^a\) the size of \(Q\) depends
+chiefly on the high coefficients of \(H_G\). To put the two
+estimates in the same form we reverse the order of the coefficients.
+Put \(\nu=R+1/2\). The involution
+\(f(Z)\mapsto Z^{\nu}f(1/Z)\) on positive arguments fixes
+\((1+Z)^{\nu}\) and conjugates \(\mathcal D\) to \(\nu-\mathcal D\).
+Applying it to~\eqref{operator} gives
+\[
+ Z^R H_G(1/Z)=H_{\widetilde G}(Z),\qquad \widetilde G(X)=G(\nu-X).
+\]
+Expanding \(H_{\widetilde G}(Z)\sqrt{1+Z}\) by~\eqref{operator}
+and multiplying by \((1+Z)^{-1/2}\), we obtain
+\[
+ [Z^{R-m}]H_G=\sum_{d=0}^m
+   \binom{\nu}{d}G(\nu-d)\binom{-1/2}{m-d}.
+\]
+Since the last factor has absolute value at most one and
+\(z^{R-m}\le z^{R-d}\), summation over \(0\le d\le m\le R\) gives
+\begin{equation}\label{reverse}
+ |H_G(z)|\le (R+1)^2\max_{0\le d\le R}
+ \left(\left|\binom{\nu}{d}G(\nu-d)\right|z^{R-d}\right).
+\end{equation}
+
+\subsection{A uniform estimate for the coefficients}\label{products}
+To estimate the binomial products in~\eqref{num} and~\eqref{reverse},
+put \(r=\sum_j w_j\), \(h(v)=v\log_2|v|\) for \(v\ne0\), \(h(0)=0\),
+and define
+\[
+ B(v,w)=h(v)-h(w)-h(v-w),\qquad
+ F(x)=B(r,x)+\sum_{j=0}^J B(x-\ell_j,w_j).
+\]
+The first term of \(F\) comes from the binomial coefficient in
+\eqref{operator}, and the remaining terms from the intervals in
+\eqref{G}. We use the scaled index \(\xi=i/N\) in~\eqref{num}
+and \(\xi=(R-d)/N\) in~\eqref{reverse}. Put \(M=200000\) and
+round \(\xi\) down to the mesh \(M^{-1}\ZZ\), first replacing
+\(\xi\) by \(\min(\xi,r)\) in the reversed estimate. The resulting
+point \(x\) satisfies \(0\le N(\xi-x)\le N/M+2<2^{-17}N\),
+since \(R\le Nr+2\).
+
+\begin{lemma}\label{ent}
+For \(C_i\) in~\eqref{num} and
+\(\binom{\nu}{d}G(\nu-d)\) in~\eqref{reverse}, the absolute value
+of the indicated product is at most
+\[
+                     2^{N(F(x)+0.0017)+(K+3)^2}.
 \]
 \end{lemma}
 \begin{proof}
-Choose the sign as in Section~\ref{sim}. Since \(Q\) is integral and
-\(tb\le c\), we have \(\vv((\sigma y-Y)Q)\ge c-1>tb-6\).
-The \(j\)-th summand of \(QY\)
-for \(0\le j\le J\) is the corresponding summand in~\eqref{PQ}
-with the inner sum extended to infinity.
+\emph{Restoring the omitted root.}
+For \(X=i\) we have \(i<L_j\le L_0<k\), while \(X=\nu-d\) is
+a half-integer. Thus \(|X-k|\ge1/2\) in either case, and we may
+combine the first two factors of~\eqref{G} into
+\[
+ \binom{X-L_0}{W_0}
+ \frac{W_0!}{(k-L_0)!\,K!\,(X-k)} .
+\]
+Since \(W_0\le2^K\), the second factor is at most \(2^{K(K+1)+1}\)
+in absolute value.
 
-Terms with \(j>J\) have valuation at least
-\((J+1)(b-2)\ge tb-6\). For \(j\le J\) and \(i>U_j\) the
-valuation is at least \(j(b-2)+Ai>tb-2j\).
-After subtracting \(P\), the only term left in the intervening blocks
-is \(D^JC_k z^k\), by~\eqref{G}.
+\smallskip\noindent\emph{A binomial bound.}
+For \(V\in\mathbb R\) and \(s\in\ZZ_{\ge0}\), let
+\(v=\operatorname{sgn}(V)\cl{|V|}\). We use the estimate
+\[
+                    \left|\binom Vs\right|\le(s+1)2^{B(v,s)}.
+\]
+For \(V\ge s\) and \(V\le0\) we compare with \(\binom vs\) and
+\(\binom{s-v}s\), respectively, using \(B(v,s)=B(s-v,s)\) in
+the latter case. If \(0<V<s\), splitting the falling product at
+\(v\) gives the bound \(1/\binom sv\), and \(B(v,s)=-B(s,v)\).
+The estimate follows in all three cases from the standard inequalities
+\(2^{B(n,j)}/(n+1)\le\binom nj\le2^{B(n,j)}\).
 
-Every factor in the falling product for \(\binom{R+1/2}{k}\) has
-valuation \(-1\). Thus \(\vv(k!)=k-s_2(k)\) gives the asserted
-valuation for this one term. The first two binomials of \(G(k)\)
-are \(1,(-1)^K\). Each remaining binomial has nonnegative top below
-\(4N\le2^K\), so its valuation is at most \(K\) by the factorial
-floor formula. Also \(s_2(k)\le K\) and \(J\le2\). Finally
-\(Ak\le tb-AK\) and \(A\ge14\). Every omitted term has strictly
-higher valuation, proving the lemma.
+\smallskip\noindent\emph{Scaling the arguments.}
+The table shows how the two products
+give the same function \(F\). Each pair lists the upper and
+lower arguments of a binomial coefficient.
+\[
+\begin{array}{@{}lcc@{}}
+ \toprule
+ & \text{Factor from \eqref{operator}} & \text{Factor from interval }j\\
+ \midrule
+ \text{Numerator} &(\nu,i)&(i-L_j,W_j)\\
+ \text{Reversal} &(\nu,d)&(\nu-d-L_j,W_j)\\
+ \bottomrule
+\end{array}
+\]
+After division by \(N\) the interval pairs are close to
+\((x-\ell_j,w_j)\) in both rows. The pairs from~\eqref{operator} are close to
+\((r,x)\) and \((r,r-x)\), respectively, and
+\(B(r,r-x)=B(r,x)\).
+
+By construction \(|W_j-Nw_j|\le1\) and \(Nr-4<R\le Nr+2\).
+Together with the bound on \(N(\xi-x)\), this gives an error of
+at most \(N/M+9<2^{-17}N\) in each of \(v,s,v-s\) relative
+to the corresponding arguments in \(F(x)\) scaled by \(N\).
+Since \(B(Nv,Nw)=NB(v,w)\), it remains to control this
+rounding error after division by \(N\).
+
+On \([-4,4]\), changing the argument of \(h\) by at most \(2^{-17}\)
+changes its value by at most \(18\cdot2^{-17}\), by convexity on
+the positive half and oddness. For an interval containing zero the
+maximum occurs at the pair \(\pm2^{-18}\). Thus each of at most
+four binomial coefficients contributes less than \(0.000425N\)
+to the rounding error in the logarithm. The factors \(s+1\le2^{K+1}\)
+and the cost of restoring the missing root contribute at most
+\(4(K+1)+K(K+1)+1\le(K+3)^2\).
 \end{proof}
 
-\newpage
-\subsection{The real estimate}\label{realpart}
-For the same \(P,Q\), the estimate verified in Lean is that there
-exists an odd common divisor \(\Omega>0\) with
-\begin{equation}\label{real}
-          \log_2\Omega\ge gN,\qquad y|Q|+|P|<2^{Ak}\Omega .
+\subsection{The real bound}\label{meshsection}
+The powers of two in~\eqref{num} and~\eqref{reverse} contribute
+\[
+ \begin{aligned}
+ \log_2(2^{jb}z^i)&=tb+N(a\xi-Au_j),\\
+ \log_2(yz^{R-d})&<tb+N\bigl(a\xi-A(t-\theta)\bigr)+1 ,
+ \end{aligned}
+\]
+where the second line uses \(y<2^{c/2+1}\) and \(c/2\le\theta b\).
+In the first case \(0\le x\le \ell_j\), and in the second \(0\le x\le r\).
+Accordingly, for each of the pairs
+\((v,\beta)=(\ell_j,u_j)\) and \((r,t-\theta)\) we verify
+\begin{equation}\label{mesh}
+ F(x)+a_0 x-(a_0-2)\beta\le g-0.010
+ \qquad(0\le x\le v,\ Mx\in\ZZ).
 \end{equation}
-We give the reduction to finite inequalities. To estimate \(Q\),
-write \(H_G\) for the polynomial in~\eqref{euler} and put \(h_0=R+1/2\).
-For \(Z>0\) the involution \(f(Z)\mapsto Z^{h_0}f(1/Z)\)
-fixes \((1+Z)^{h_0}\) and conjugates \(\mathcal D\) to
-\(h_0-\mathcal D\). Hence
-\[
- Z^R H_G(1/Z)=H_{\widetilde G}(Z),\qquad \widetilde G(Y)=G(h_0-Y).
-\]
-The coefficients of \((1+Z)^{-1/2}\) have magnitude at most one.
-By~\eqref{euler} each coefficient of this reversal is bounded by
-the sum of the corresponding absolute coefficients before division,
-up to the same degree. For \(z\ge1\) we obtain
-\[
- |H(z)|\le(R+1)^2\max_{0\le j\le R}
-     \left(\left|\binom{R+1/2}{j}G(R+1/2-j)\right|z^{R-j}\right).
-\]
-The key to comparing the two sums is that the binomial products here
-and in \(P\) admit the same logarithmic estimate. Put \(r=\sum_j w_j\),
-\(h(v)=v\log_2|v|\) with \(h(0)=0\), and set
-\[
-  B(v,w)=h(v)-h(w)-h(v-w),\qquad
-  F(x)=B(r,x)+\sum_{j=0}^J B(x-l_j,w_j).
-\]
-Let \(\xi=i/N\) for \(P\) and \(\xi=(R-j)/N\) for the maximum above.
-Round down to a multiple \(x\) of \(1/200000\), first capping the latter at \(r\).
-In both cases \(0\le\xi-x\le1/200000+2/N<2^{-17}\), since \(R\le Nr+2\).
-For \((v,\beta)=(l_j,u_j)\) or \((r,t-\theta)\) the finite check gives
-\[
-  F(x)+a_0x-(a_0-2)\beta\le g-0.010\qquad(0\le x\le v)
-\]
-on this mesh. For each nonzero \(C_i\) in \(P\) or binomial product in
-the maximum, the binomial estimates and continuity of \(h\) at zero
-bound the logarithm of its magnitude by \(N(F(x)+0.0017)+(K+3)^2\).
-For \(P\), the factor \(2^{jb}z^i\) contributes \(tb+N(a\xi-Au_j)\).
-For \(yQ\) use \(y<2^{(c+1)/2}\). Since \(\beta-x\ge0.1\), replacing
-\(a_0\) by \(a\) gains at least \(0.1(a-a_0)\).
-Using \(tb-Ak\le A(K+1)\), \((K+10)^2<N/5000\) and \(K+10<N/200000\)
-to cover rounding errors and the number of terms gives
-\[
- \frac{\log_2(y|Q|+|P|)-Ak-gN}{N}
- \le -0.0081-0.1(a-a_0)+a(2^{-17}+0.000005)<0.
-\]
-The last inequality follows from \(a\ge a_0\) and \(a_0\le18\).
-It remains to find the divisor in~\eqref{real}.
+The distinction between the last two ranges of~\eqref{parameters}
+is already visible here. In the last range, for the indicated widths,
+the left side of~\eqref{mesh} for the reversed polynomial is about
+\(0.306815\) at \(x=168395/200000\), so this estimate would fail
+with \(g=0\).
 
-In the first four rows take \(\Omega=1\). The last row needs
-\(N>10^{17}\). For primes \(N/200<p\le3N/2\), counting numerator
-and denominator factors in \(4^iC_i\) gives a lower bound uniform in
-\(i\) by minimizing over \(i\bmod p\). The resulting prime powers give
-\(\Omega\), which divides \(P,Q\)
-by convolution and oddness. A weighted sum of floor functions, with a
-bound for primes near interval endpoints, gives \(\log_2\Omega\ge0.330N\).
+\smallskip\noindent\emph{Verification on the mesh.}
+To verify~\eqref{mesh} using integer arithmetic, we compute
+\(b_n=\fl{\log_2(n^{8192})}\) for \(n>0\) by bit length.
+Putting \(L=\fl{10^5(b_n-b_{M}-1)/8192}\), we have
+\[
+          L\le10^5\log_2(n/M)\le L+26 .
+\]
+Writing \(B(v,w)=h(v)+h(-w)+h(w-v)\), we bound each nonzero term
+above using the endpoint appropriate to its sign. Consecutive mesh
+points may be treated together, since at most eight terms in \(h\)
+vary with \(x\). By the estimate in the proof of Lemma~\ref{ent},
+one step changes \(F\) by at most \(144/131072<0.0012\). For a block
+of \(s\) steps we therefore add \(0.0012s\) to the upper bound for
+\(F\) at the midpoint rounded down to the mesh and evaluate the linear term at
+the right endpoint.
 
-\clearpage
-\section{Verification in Lean}\label{audit}
+\smallskip\noindent\emph{From the mesh to the approximants.}
+Since \(\beta-x\ge0.1\), replacing \(a_0\) by \(a\) improves
+\eqref{mesh} by at least \(0.1(a-a_0)\). There are at most
+\((R+1)^2+3\cdot2^K<2^{2K+2}\) contributions in~\eqref{reverse}
+and~\eqref{num} together. Using \(D^J\le2^{2a+2}\),
+\(tb-Ak\le A(K+1)\) and \(\xi-x<2^{-17}\), we deduce from
+Lemma~\ref{ent} and~\eqref{mesh} that
+\[
+\begin{aligned}
+ \log_2(y|Q|+|P|)-Ak-gN
+ &\le N\bigl(-0.0083-0.1(a-a_0)+a/2^{17}\bigr)\\
+ &\quad +(K+3)^2+2a+2K+5+A(K+1)<-0.0078N .
+\end{aligned}
+\]
+Here we used \(a_0\le18\), \((K+10)^2<N/5000\) and
+\(K+10<N/200000\), by~\eqref{parameters} and~\eqref{scale}.
+This proves the first inequality of~\eqref{target} in all five ranges.
 
-The accompanying project uses Lean 4.33.1 and pins Mathlib and its
-dependencies. The six main statements share the namespace
-\refcode{BBM}, short for Bennett, Bugeaud and Mignotte.
+\subsection{An odd common divisor}\label{common}
+It remains to treat the last range in~\eqref{parameters}, where
+\(r=0.842\) and \(N>10^{17}\). We seek a divisor of \(4^i C_i\)
+independent of \(i\), so that the same divisor will occur in both
+approximants.
+
+Write \([x]_m=x-m\fl{x/m}\) and
+\((s_0,s_1,s_2)=(k-L_0,W_1,W_2)\). For every odd prime \(p\)
+and \(C_i\ne0\), Legendre's formula gives
+\begin{equation}\label{count}
+ v_p(4^i C_i)\ge
+ \mathbf1_{\,[R+(p+1)/2]_p<[i]_p}
+ +\sum_{j=0}^2\mathbf1_{\,[i-L_j]_p<[s_j]_p}.
+\end{equation}
+Each indicator counts an excess multiple of \(p\) in the falling
+numerator of a binomial coefficient over its factorial denominator.
+The first arises from \(R+1/2\equiv R+(p+1)/2\pmod p\).
+Contributions from higher powers of \(p\) are nonnegative, as is
+the valuation of the omitted factor \(\binom{i-k-1}{K}\).
+
+\smallskip\noindent\emph{Minimizing over the index.}
+The right side of~\eqref{count} is periodic in \(i\) modulo \(p\).
+The first indicator can decrease only at \(i\equiv0\pmod p\)
+and the others only at \(i\equiv L_j+s_j\pmod p\).
+The minimum is therefore attained at one of the four indices
+\[
+                        0,\qquad k,\qquad U_1+1,\qquad U_2+1 .
+\]
+Before reduction modulo \(p\), these indices divided by \(N\)
+differ from \(0,3,2,1\), respectively, by at most \((K+1)/N\).
+
+\smallskip\noindent\emph{Allowing for rounding.}
+Put \(\epsilon=10^{-12}\) and let \(H_m(X,Y)\)
+be the indicator of the simultaneous inequalities
+\[
+ 2\epsilon\le[X]_m,\qquad [X]_m+4\epsilon<[Y]_m,\qquad [Y]_m+2\epsilon<m .
+\]
+For \(1/200\le m\le3/2\) define
+\[
+ e(m)=\min_{\rho\in\{0,3,2,1\}}
+ \left(H_m(r+m/2,\rho)+\sum_{j=0}^2H_m(\rho-\ell_j,w_j)\right).
+\]
+At \(m=p/N\) each argument differs from its counterpart
+in~\eqref{count}, scaled by \(N\), by at most \(2\epsilon\) since
+\(K+10<\epsilon N\). The margins in \(H_m\) prevent a change of
+residue across either endpoint or a reversal of a counted inequality.
+It follows that
+\[
+                 \Omega=\prod_{N/200<p\le3N/2}p^{e(p/N)}
+\]
+divides \(4^iC_i\) for every \(i\). Substituting \(4Z\) for \(Z\)
+in~\eqref{operator} and multiplying by \((1+4Z)^{-1/2}\in\ZZ[[Z]]\)
+shows that \(\Omega\) divides each coefficient of \(H_G(4Z)\).
+Since \(4\mid z\), we conclude that \(\Omega\mid P,Q\).
+
+\subsection{A lower bound for the divisor}\label{factorials}
+To bound \(\ln\Omega\) from below we construct a sum
+\(U(m)=\sum\lambda\fl{d/m}\) satisfying \(U(m)\le e(m)\) outside
+short intervals about finitely many points. Summing \(U(n/N)\)
+against the von Mangoldt function then reduces the estimate to
+one for factorials.
+
+To the \(103\) tabulated rational pairs \((d,\lambda)\) we add
+a single pair with \(d=1/201\), chosen to give
+\(\sum\lambda d=0\). This term has no effect on \(U(m)\) for
+\(m\ge1/200\), but cancels the terms of order \(N\ln N\) in
+the factorial estimate.
+
+The \(104\) pairs in the formal proof (see Section~\ref{verification})
+satisfy
+\[
+ 1/201\le d\le3/2,\quad \sum \lambda d=0,\quad \sum|\lambda|\le53,\quad
+ \sum(-\lambda)_+\le25,\quad \sum \lambda d\ln d\ge0.427 .
+\]
+For the last inequality we bound \(\log_2 d\) by the bit lengths
+of the numerator and denominator of \(d\) raised to the power
+\(65536\), as in Section~\ref{meshsection}. Taking account of the sign
+of each weight gives \(\sum\lambda d\log_2 d\ge0.6161\), and we use
+\(\ln2>0.69314\). The cancellation condition also gives
+\(U(m)=-\sum\lambda\{d/m\}\le25\), where braces denote fractional parts.
+
+\smallskip\noindent\emph{The factorial sum.}
+Let \(X=3N/2\) and let \(\Lambda\) denote the von Mangoldt function.
+Counting prime powers in the factorials gives
+\[
+ \sum_{n\le X}\Lambda(n)U(n/N)
+   =\sum \lambda \ln(\fl{dN}!)\ge0.427N-53(\ln X+1).
+\]
+Indeed, comparison with the integral of \(\ln x\) gives
+\(\big|\ln(\fl{dN}!)-dN\ln(dN)+dN\big|\le\ln X+1\), and the
+terms in \(N\ln N\) and \(N\) cancel. By \(U\le25\) and the
+Chebyshev bound \(\sum_{p\le x}\ln p\le x\ln4\), the contribution
+of higher prime powers and of primes up to \(N/200\) is at most
+\[
+               25\left(2\sqrt X\ln X+(N/200)\ln4\right).
+\]
+Together the errors amount to at most \(0.177N\) for \(N\ge10^{17}\),
+whence
+\[
+                   \sum_{N/200<p\le3N/2} U(p/N)\ln p\ge0.250N .
+\]
+
+\smallskip\noindent\emph{Comparison with \(e(m)\).}
+We partition \([1/200,3/2]\) using \(735\) rational endpoints and
+omit an interval of radius \(\delta=10^{-10}\) about each endpoint.
+On each of the \(734\) remaining intervals \([u,v]\), an upper
+bound for \(U\) uses \(\fl{d/u}\) for positive weights and
+\(\fl{d/v}\) for negative ones. For the lower bound on \(e\),
+we count an indicator only when the two floors defining its residues
+are unchanged between \(u\) and \(v\) and all three inequalities
+hold at both endpoints. The arguments of the floors are monotone
+and, with the floors fixed, the inequalities are affine in \(m\).
+The comparison of these rational bounds gives \(U(m)\le e(m)\)
+on each of the remaining intervals.
+
+\smallskip\noindent\emph{The omitted intervals.}
+For an omitted interval about \(\alpha\) put
+\(n=\fl{(\alpha+\delta)N}\) and \(h=\cl{2\delta N}+1\).
+Every prime with \(|p/N-\alpha|\le\delta\) satisfies
+\(\max(h,n-h)<p\le n\), so the product of these primes divides
+\(\binom nh\). The binomial expansion of \((1+2^{-30})^n\) gives
+\[
+             \ln\binom nh\le n/2^{30}+30h\le5\cdot10^{-8}N .
+\]
+Since \(U\le25\) and \(e\ge0\), the total loss is at most
+\(0.0075N\), even with the coarser bound of \(6000\) endpoints
+used in the formal proof. We conclude that
+\[
+              \ln\Omega\ge(0.250-0.0075)N=0.2425N>0.330N\ln2 .
+\]
+
+\subsection{Completion of the proof}
+In the first four rows of~\eqref{parameters} we take \(\Omega=1\).
+In the last row the preceding estimate gives \(\Omega\ge2^{0.330N}\).
+Thus both inequalities in~\eqref{target} hold in every case. Since \(\Omega\) is odd
+and divides \(P,Q\), Lemma~\ref{val} gives the contradiction
+\[
+       2^{Ak}\Omega\le |E|\le y|Q|+|P|<2^{Ak+gN}\le 2^{Ak}\Omega .
+\]
+This excludes every further square and completes the proof of
+Theorem~\ref{main}.
+
+\section{Computational verification}\label{verification}
+In Lean~4~\cite{lean} with Mathlib~\cite{mathlib}, the kernel checks
+the square and cube proofs~\cite{formal} and all their finite tests
+without native evaluation. These proofs cover every exponent
+divisible by \(2\) or \(3\).
+
+For general exponents, the bound \(q\le4\) of Bennett, Bugeaud and
+Mignotte~\cite[Theorem~2]{BBM} is an explicit hypothesis
+(\texttt{BBM.ExponentBound}). Under this hypothesis,
+\texttt{BBM.classification} gives the five ordered solutions and
+\texttt{BBM.four\_ones} the five values of \(y^q\).
+
+\begin{samepage}
+\smallskip\noindent\emph{Comparison with the paper.}
+Lean checks the rejected classes in Section~\ref{firstdigit} and
+treats the \(54\) lifts of the two survivors individually, without
+grouping them by norm as in Section~\ref{periods}. In place of the
+Bauer--Bennett estimate in Section~\ref{boundary}, it treats \(a=3\)
+separately and proves \(13c<50(b+1)\) in the range of
+Proposition~\ref{range} by Pad\'e approximation with indices
+\((5n,17n)\), where \(n=\fl{(c-15)/408}\).
+\par\end{samepage}
+
 \begin{center}
- \url{https://github.com/alkeldi/bbm-four-ones}
-\end{center}
-\begin{center}
-\small
-\begin{tabular}{@{}ll@{}}
+\small\emph{Computations in \texttt{lean/BBM}}\par\smallskip
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
 \toprule
-Mathematical assertion & Declaration \\ \midrule
-All odd squares & \refcode{BBM.square\_classification}\\
-All odd cubes & \refcode{BBM.cube\_classification}\\
-Exponents divisible by 2 or 3 & \refcode{BBM.classification\_of\_two\_or\_three\_dvd}\\
-\(2\le q\le4\) & \refcode{BBM.classification\_through\_four}\\
-Theorem~\ref{main} with the bound of \cite{BBM} & \refcode{BBM.classification}\\
-Digit count with the same bound & \refcode{BBM.odd\_power}\\
+Section & Calculation & Directory & File or subdirectory \\ \midrule
+\ref{initial} & Sieve and translation & \texttt{Cubes} & \texttt{Centers}, \texttt{Reduction}\\
+\ref{reciprocity} & Cubic reciprocity & & \texttt{Reciprocity}\\
+\ref{firstdigit}--\ref{periods} & Ternary digits & & \texttt{FirstDigit}, \texttt{SecondDigit}\\
+\addlinespace
+\ref{boundary} & Initial cases & \texttt{Squares} & \texttt{InitialCases}, \texttt{Pade}\\
+\ref{boundary} & Residue classes & & \texttt{ResidueFamilies}\\
+\ref{repeated} & Cancellation & & \texttt{QuadraticCharacters}\\
+\ref{large} & Divisibility of the gaps & & \texttt{LargestExponent}\\
+\ref{small} & Small exponents & & \texttt{SmallExponents}\\
+ & Lifting the congruences & & \texttt{BinaryLifting}, \texttt{TernaryLifting}\\
+\ref{gaps}--\ref{sizes} & Size estimates & & \texttt{Approximation}\\
 \bottomrule
 \end{tabular}
 \end{center}
-\smallskip
 
-All file paths are relative to \refcode{lean/}. In
-\refcode{Squares/}, the files \refcode{InitialCases},
-\refcode{ResidueFamilies}, \refcode{LargestExponent} and
-\refcode{SmallExponents} give the reductions in Proposition~\ref{sieve}.
-The estimates in Appendix~\ref{lowgap} and the finite bounds in
-Appendix~\ref{appB} are in
-\refcode{SimultaneousApproximation.lean}. The final row
-of~\eqref{rows} uses \refcode{lastWindow} and \refcode{lastDivisor}.
+In \texttt{ResidueFamilies/CharacterTests.lean}, \texttt{Character.data}
+lists the \(31\) triples of Section~\ref{boundary} and their tests.
+In \texttt{SmallExponents.lean}, \texttt{Third13.Product.fs} lists
+the first \(23\) multipliers in Section~\ref{small}.
+In \texttt{Approximation}, \texttt{rowData} in \texttt{Windows.lean} gives
+the five rows of~\eqref{parameters} in order. The lists \texttt{weightPairs} and
+\texttt{endpoints} in \texttt{Divisors.lean} give the \(104\) pairs and
+\(735\) endpoints of Section~\ref{factorials}.
 
-The cube proof in \refcode{Cubes.lean} combines the two digit tests
-in \refcode{BBM.Direct.no\_passes}. The first digit leaves two
-possibilities by \refcode{stageOne\_closed}. For the second digit,
-\refcode{BBM.Finite.certificates} verifies the algebra and
-\refcode{BBM.Finite.coverage} checks that the tests exclude all lifts.
-The data for Section~\ref{endcubes} are in \refcode{row102} in
-{\small\nolinkurl{Cubes/SecondDigit/OrbitData.lean}}.
+\smallskip\noindent\textit{Acknowledgments.}
+OpenAI Codex assisted extensively with the proofs, Lean code and writing.
 
-With Elan installed, run the following commands from the repository root.
-\begin{verbatim}
-    cd lean
-    lake exe cache get
-    lake build
-    lake env lean FourOnes.lean
-\end{verbatim}
-The last command prints the axioms used by the six statements above.
-The reports list \refcode{propext}, \refcode{Classical.choice} and
-\refcode{Quot.sound}. The published bound appears explicitly as
-the hypothesis \refcode{BBM.ExponentBound} in the last two statements.
-The kernel checks the finite computations.
-
-\smallskip
-\noindent\textit{Acknowledgment.}
-OpenAI Codex assisted extensively with the mathematics, formalization
-and writing. The repository records the source of the original Lean
-formulation and the third-party contributions.
-
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
+\bibitem{formal} A.~Al-Keldi,
+\emph{Odd perfect powers with exactly four binary ones},
+Lean formalization, version~2.0.0 (2026).\newline
+\url{https://github.com/alkeldi/bbm-four-ones/releases/tag/v2.0.0}.
 \bibitem{AJ} K.~Aloui, D.~Jamet, H.~Kaneko, S.~Kopecki, P.~Popoli and
 T.~Stoll, \emph{On the binary digits of \(n\) and \(n^2\)},
 \href{https://doi.org/10.1016/j.tcs.2022.10.018}{Theoret. Comput. Sci.
-\textbf{939} (2023), 119--139}. \href{https://arxiv.org/abs/2203.05451}{arXiv:2203.05451}.
+\textbf{939} (2023), 119--139}.
 \bibitem{BS} E.~Bach and B.~Sandlund,
 \emph{On Euclidean methods for cubic and quartic Jacobi symbols},
 \href{https://arxiv.org/abs/1807.07719}{arXiv:1807.07719} (2018).
 \bibitem{Bauer} M.~Bauer and M.~A.~Bennett,
 \emph{Applications of the hypergeometric method to the generalized
-Ramanujan--Nagell equation}, \href{https://personal.math.ubc.ca/~bennett/BaB.pdf}{Ramanujan J.
+Ramanujan--Nagell equation}, \href{https://doi.org/10.1023/A:1015779301077}{Ramanujan J.
 \textbf{6} (2002), 209--270}.
 \bibitem{BBM} M.~A.~Bennett, Y.~Bugeaud and M.~Mignotte,
 \emph{Perfect powers with few binary digits and related Diophantine problems, II},
 \href{https://doi.org/10.1017/S0305004112000345}{Math. Proc. Cambridge Philos.
 Soc. \textbf{153} (2012), 525--540}.
+\bibitem{BMO} M.~A.~Bennett, G.~Martin and K.~O'Bryant,
+\emph{Multidimensional Pad\'e approximation of binomial functions: equalities},
+\href{https://arxiv.org/abs/2108.00549}{Integers \textbf{21A} (2021), Paper A4}.
 \bibitem{CZ} P.~Corvaja and U.~Zannier,
 \emph{Finiteness of odd perfect powers with four nonzero binary digits},
 \href{https://doi.org/10.5802/aif.2774}{Ann. Inst. Fourier (Grenoble)
 \textbf{63} (2013), 715--731}.
+\bibitem{M} A.~Moscariello, \emph{On sparse perfect powers},
+\href{https://doi.org/10.2140/moscow.2021.10.261}{Moscow J. Combin. Number Theory
+\textbf{10} (2021), 261--270}. \href{https://arxiv.org/pdf/2101.10415\#page=5}{Preprint, Theorem~5}.
 \bibitem{Petho} A.~Peth\H{o}, \emph{Diophantine properties of linear recursive sequences I},
 in \href{https://doi.org/10.1007/978-94-011-5020-0_34}{Applications of Fibonacci Numbers,
 vol.~7}, Kluwer, 1998, 295--309.
+\bibitem{Szalay} L.~Szalay,
+\emph{The equations \(2^N\pm2^M\pm2^L=z^2\)},
+\href{https://doi.org/10.1016/S0019-3577(02)90011-X}{Indag. Math. (N.S.)
+\textbf{13} (2002), 131--142}.
+\bibitem{lean} L.~de Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in \href{https://doi.org/10.1007/978-3-030-79876-5_37}{Automated Deduction -- CADE 28},
+Lecture Notes in Comput. Sci. \textbf{12699}, Springer, 2021, 625--635.
+\bibitem{mathlib} The mathlib Community,
+\emph{The Lean mathematical library}, in
+\href{https://doi.org/10.1145/3372885.3373824}{Proc. 9th ACM SIGPLAN
+International Conference on Certified Programs and Proofs (CPP 2020)},
+ACM, 2020, 367--381.
 \end{thebibliography}
 \end{document}

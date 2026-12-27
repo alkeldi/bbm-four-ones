@@ -1,6 +1,6 @@
 name = "bbmFourOnes"
-version = "1.0.0"
-defaultTargets = ["FourOnes"]
+version = "2.0.0"
+defaultTargets = ["BBM"]
 
 [[require]]
 name = "mathlib"
@@ -8,5 +8,4 @@ scope = "leanprover-community"
 rev = "0df444a360eaa60ab8c11dca51a86af692955474"
 
 [[lean_lib]]
-name = "FourOnes"
-roots = ["FourOnes", "BinaryDigits", "Squares", "Cubes"]
+name = "BBM"
