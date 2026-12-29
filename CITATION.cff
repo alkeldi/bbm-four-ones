@@ -6,6 +6,7 @@ authors:
   - family-names: "Al-Keldi"
     given-names: "Ali"
 version: "2.0.0"
+license: Apache-2.0
 repository-code: "https://github.com/alkeldi/bbm-four-ones"
 url: "https://github.com/alkeldi/bbm-four-ones/releases/tag/v2.0.0"
 keywords:

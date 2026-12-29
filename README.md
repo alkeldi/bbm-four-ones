@@ -85,7 +85,7 @@ To rebuild the paper, run `pdflatex bbm-four-ones.tex` twice in `paper/`.
 
 The project uses [Lean 4](https://lean-lang.org/) and [Mathlib](https://github.com/leanprover-community/mathlib4).
 
-[LogSums.lean](lean/BBM/Squares/LogSums.lean) contains three lemmas by Terence Tao from [Mathlib’s logarithmic sums file](https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Analysis/SpecialFunctions/Log/Sum.lean).
+[LogSums.lean](lean/BBM/Squares/LogSums.lean) includes three lemmas by Terence Tao from [Mathlib’s logarithmic sums file](https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Analysis/SpecialFunctions/Log/Sum.lean). Its header records the attribution and adaptations.
 
 The proof also uses results from the pinned Mathlib dependency, including Peter Nelson’s [bit indices](https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Data/Nat/BitIndices.lean), Michael Stoll’s [Gauss sums](https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/GaussSum.lean) and [Jacobi sums](https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/JacobiSum/Basic.lean), and results on [Chebyshev functions](https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/Chebyshev.lean) by Alastair Irving, Terence Tao and Ruben Van de Velde.
 
@@ -95,4 +95,7 @@ OpenAI Codex assisted extensively with the mathematics, formalization and writin
 
 ## Licensing
 
-The [Apache 2.0 license](third_party/Apache-2.0.txt) covers the material identified in the [third-party notices](third_party/NOTICE.md). No license is granted here for the original code or the paper.
+Copyright © 2026 Ali Al-Keldi.
+
+- The [Lean code](lean/) is licensed under the [Apache License, Version 2.0](LICENSE).
+- The [manuscript](paper/bbm-four-ones.pdf) and its [LaTeX source](paper/bbm-four-ones.tex) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -1,10 +1,14 @@
 /-
 Copyright (c) 2026 Terence Tao. All rights reserved.
-Released under Apache 2.0 license as described in third_party/Apache-2.0.txt.
+Released under Apache 2.0 license as described in LICENSE.
 Authors: Terence Tao
 
-The following three lemmas are excerpted from Mathlib.Analysis.SpecialFunctions.Log.Sum
-with imports adjusted for the pinned Mathlib revision. See third_party/NOTICE.md.
+The pinned Mathlib revision lacks Mathlib.Analysis.SpecialFunctions.Log.Sum.
+The three statements and proofs below match lines 38–40, 49–60 and 67–85 of
+https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Analysis/SpecialFunctions/Log/Sum.lean
+
+This excerpt adapts the imports, uses a local section in place of the module
+header, and omits the other results and docstrings.
 -/
 import Mathlib
 
